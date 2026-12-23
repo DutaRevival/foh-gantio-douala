@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Famille Foh Gantio de Douala - Portail Familial</title>
+
+  <!-- Google Fonts: Fraunces (Heritage Serif) & Plus Jakarta Sans (Clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#f7f5f0',
+            stoneLine: '#e5e0d5',
+            forest: '#0f3d2e',
+            forestMid: '#14532d',
+            gold: '#c89b3c',
+            goldDeep: '#b48327',
+            night: '#0c1311',
+            nightCard: '#131e1a',
+            nightLine: '#21332c',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-heritage {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    .tab-panel {
+      animation: fadeUp 0.24s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .progress-fill {
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rec-pulse {
+      animation: recPulse 1.2s infinite;
+    }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+    }
+    audio {
+      height: 36px;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 61, 46, 0.25); border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: rgba(200, 155, 60, 0.28); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #111827 !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .print-doc {
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 0 !important;
+      }
+      .print-break-avoid { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-ivory text-stone-800 dark:bg-night dark:text-stone-100 min-h-screen antialiased selection:bg-forest selection:text-white dark:selection:bg-gold dark:selection:text-night">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
+
+  <!-- Global Loading Overlay (for heavy operations) -->
+  <div id="global-loader" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs no-print">
+    <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl px-6 py-4 shadow-2xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-forest dark:border-gold border-t-transparent rounded-full animate-spin"></div>
+      <span id="global-loader-text" class="text-sm font-semibold text-stone-800 dark:text-stone-100">Chargement...</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (replaces native confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold text-stone-900 dark:text-white">Confirmation</h3>
+      <div id="confirm-desc" class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed whitespace-pre-line"></div>
+      <div class="mt-5 flex items-center justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-stoneLine dark:border-nightLine hover:bg-ivory dark:hover:bg-night transition">Annuler</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forestMid text-white transition">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Shell -->
+  <div class="flex min-h-screen">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white dark:bg-nightCard border-r border-stoneLine dark:border-nightLine z-30 no-print">
+      <div class="p-6 border-b border-stoneLine dark:border-nightLine">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-forest dark:bg-forestMid/80 border border-gold/50 flex items-center justify-center text-gold font-heritage font-bold text-lg shadow-sm">
+            FG
+          </div>
+          <div>
+            <h1 class="font-heritage text-lg font-bold text-forest dark:text-white leading-tight">Foh Gantio</h1>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Douala - Portail Familial</p>
+          </div>
+        </div>
+        <button onclick="openConnectionTab()" id="sidebar-conn-badge" class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50 hover:opacity-90 transition">
+          <span class="w-2 h-2 rounded-full bg-gold"></span>
+          Mode Aperçu
+        </button>
+      </div>
+
+      <nav class="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto" id="desktop-nav">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Tableau de bord
+        </button>
+        <button data-tab="cotisations" onclick="switchTab('cotisations')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Cotisations
+        </button>
+        <button data-tab="rotation" onclick="switchTab('rotation')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Rotation 2027
+        </button>
+        <button data-tab="rapports" onclick="switchTab('rapports')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+            Rapports de séance
+          </span>
+          <span id="sidebar-reports-count" class="text-[10px] px-2 py-0.5 rounded-full bg-gold/20 text-goldDeep dark:text-gold font-bold">1</span>
+        </button>
+        <button data-tab="bureau" onclick="switchTab('bureau')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            Espace Bureau
+          </span>
+          <span id="sidebar-pin-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 dark:bg-night text-stone-500">PIN</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-stoneLine dark:border-nightLine">
+        <div class="p-3.5 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-forest dark:text-gold">Prochaine Séance</p>
+          <p id="sidebar-next-date" class="text-xs font-semibold text-stone-800 dark:text-stone-100 mt-1">Dim. 03 Janvier 2027 - 15h00</p>
+          <p id="sidebar-next-host" class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Chez Grand-Père &amp; sa femme</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-24 lg:pb-10">
+
+      <!-- Sticky Header -->
+      <header class="sticky top-0 z-20 bg-ivory/90 dark:bg-night/90 backdrop-blur-md border-b border-stoneLine dark:border-nightLine px-4 sm:px-6 lg:px-8 py-3.5 no-print">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="lg:hidden w-9 h-9 rounded-xl bg-forest border border-gold/50 flex items-center justify-center text-gold font-heritage font-bold text-sm">
+              FG
+            </div>
+            <div>
+              <h2 id="header-title" class="text-base sm:text-lg font-bold text-forest dark:text-white leading-tight">Tableau de bord</h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400 hidden sm:block">Famille Foh Gantio de Douala - Transparence &amp; Fraternité</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="openConnectionTab()" id="mobile-conn-badge" class="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/50">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+              Aperçu
+            </button>
+            <button onclick="refreshAllData()" title="Actualiser les données" class="p-2.5 rounded-xl bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine text-stone-600 dark:text-stone-300 hover:border-forest/40 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <button onclick="toggleTheme()" aria-label="Changer de thème" class="p-2.5 rounded-xl bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine text-stone-600 dark:text-gold hover:border-forest/40 transition">
+              <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Container -->
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-6xl w-full mx-auto">
+
+        <!-- ============================================================= -->
+        <!-- TAB 1: TABLEAU DE BORD                                        -->
+        <!-- ============================================================= -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+          <!-- Hero -->
+          <div class="relative overflow-hidden rounded-3xl bg-forest dark:bg-nightCard border border-forestMid/60 dark:border-nightLine p-6 sm:p-8 text-white shadow-lg">
+            <div class="absolute -right-14 -top-14 w-60 h-60 rounded-full bg-gold/15 blur-2xl pointer-events-none"></div>
+            <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-7 space-y-3.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-gold border border-gold/30">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Antenne de Douala
+                  </span>
+                  <span class="px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-emerald-100">
+                    1er dimanche du mois à 15h00
+                  </span>
+                </div>
+                <h2 class="font-heritage text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+                  Famille Foh Gantio de Douala
+                </h2>
+                <p id="hero-motto" class="font-heritage italic text-gold text-base sm:text-lg">
+                  « Seul on va plus vite, mais ensemble on va plus loin. »
+                </p>
+                <p class="text-xs text-emerald-200/90">- DOUNGUE Pierre Roger (Grand-Père), Président d'honneur &amp; Trésorier</p>
+              </div>
+
+              <!-- Live Countdown -->
+              <div class="lg:col-span-5">
+                <div class="bg-white/10 dark:bg-night/75 backdrop-blur-md border border-white/15 dark:border-nightLine rounded-2xl p-5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gold">Prochaine Séance</span>
+                    <span id="cd-session-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">Séance #1</span>
+                  </div>
+                  <p id="cd-date-label" class="text-sm font-semibold text-white">Dimanche 03 Janvier 2027 à 15h00</p>
+                  <p id="cd-host-label" class="text-xs text-emerald-200 mt-0.5">Chez Grand-Père &amp; sa femme</p>
+                  <div class="grid grid-cols-4 gap-2 mt-4">
+                    <div class="bg-black/25 rounded-xl p-2 text-center">
+                      <span id="cd-days" class="block text-xl font-bold text-white">--</span>
+                      <span class="text-[10px] uppercase text-emerald-200">Jours</span>
+                    </div>
+                    <div class="bg-black/25 rounded-xl p-2 text-center">
+                      <span id="cd-hours" class="block text-xl font-bold text-white">--</span>
+                      <span class="text-[10px] uppercase text-emerald-200">Heures</span>
+                    </div>
+                    <div class="bg-black/25 rounded-xl p-2 text-center">
+                      <span id="cd-mins" class="block text-xl font-bold text-white">--</span>
+                      <span class="text-[10px] uppercase text-emerald-200">Min</span>
+                    </div>
+                    <div class="bg-black/25 rounded-xl p-2 text-center">
+                      <span id="cd-secs" class="block text-xl font-bold text-gold">--</span>
+                      <span class="text-[10px] uppercase text-emerald-200">Sec</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Total Tontine</p>
+              <p id="kpi-tontine" class="mt-2 text-xl font-bold text-stone-900 dark:text-white">0 FCFA</p>
+              <p class="mt-1 text-[11px] text-stone-500">10 000 F / séance</p>
+            </div>
+
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Total Assurance</p>
+              <p id="kpi-assurance" class="mt-2 text-xl font-bold text-stone-900 dark:text-white">0 FCFA</p>
+              <div class="mt-2">
+                <div class="flex justify-between text-[10px] mb-1">
+                  <span id="kpi-ass-goal" class="text-stone-500">Obj. 400 000 F</span>
+                  <span id="kpi-ass-pct" class="font-bold text-forest dark:text-gold">0%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-stone-100 dark:bg-night overflow-hidden">
+                  <div id="kpi-ass-bar" class="progress-fill h-full rounded-full bg-gradient-to-r from-forest to-gold" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Gastronomie</p>
+              <p id="kpi-gastro" class="mt-2 text-xl font-bold text-stone-900 dark:text-white">0 FCFA</p>
+              <p class="mt-1 text-[11px] text-stone-500">3 000 F / séance</p>
+            </div>
+
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Banque &amp; Scolaire</p>
+              <p id="kpi-banque" class="mt-2 text-xl font-bold text-stone-900 dark:text-white">0 FCFA</p>
+              <p class="mt-1 text-[11px] text-stone-500">Épargne &amp; rentrée</p>
+            </div>
+
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Fonds d'Aide</p>
+              <p id="kpi-aide" class="mt-2 text-xl font-bold text-stone-900 dark:text-white">0 FCFA</p>
+              <p class="mt-1 text-[11px] text-goldDeep dark:text-gold font-medium">Réf. 100 000 F (père &amp; mère)</p>
+            </div>
+          </div>
+
+          <!-- Ma situation individuelle -->
+          <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-3xl p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stoneLine dark:border-nightLine">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-forest dark:text-white">Ma situation individuelle</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Sélectionnez votre nom pour consulter vos cotisations, votre assurance et votre historique.</p>
+              </div>
+              <select id="personal-member-select" onchange="renderPersonalSituation()" class="w-full md:w-72 px-4 py-2.5 rounded-xl text-sm font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine focus:outline-none focus:ring-2 focus:ring-forest/30"></select>
+            </div>
+            <div id="personal-situation-body" class="mt-5"></div>
+          </div>
+
+          <!-- Bureau Élu -->
+          <div class="space-y-3">
+            <h3 class="font-heritage text-xl font-bold text-forest dark:text-white">Bureau Élu (Assise du 19/12/2026)</h3>
+            <div id="bureau-directory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 2: COTISATIONS (4 SUB-TABS)                               -->
+        <!-- ============================================================= -->
+        <section id="tab-cotisations" class="tab-panel hidden space-y-5">
+          <div class="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine">
+            <button id="csub-btn-grille" onclick="switchCotSubtab('grille')" class="csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">Grille Mensuelle</button>
+            <button id="csub-btn-assurance" onclick="switchCotSubtab('assurance')" class="csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">Assurance (50 000 F)</button>
+            <button id="csub-btn-banque" onclick="switchCotSubtab('banque')" class="csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">Banque &amp; Caisse scolaire</button>
+            <button id="csub-btn-journal" onclick="switchCotSubtab('journal')" class="csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">Journal &amp; Export</button>
+          </div>
+
+          <!-- Sub A: Grille Mensuelle -->
+          <div id="csub-grille" class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-stone-900 dark:text-white">Grille des Séances 2027 (Tontine 10 000 F &amp; Gastro 3 000 F)</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400">Suivi transparent par membre et par séance.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">T+G = Tout payé</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 font-semibold">T / G partiel</span>
+                <span class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-500 dark:bg-night dark:text-stone-400 font-semibold">- = En attente</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead id="matrix-head"></thead>
+                <tbody id="matrix-body" class="divide-y divide-stoneLine/60 dark:divide-nightLine/60"></tbody>
+                <tfoot id="matrix-foot" class="border-t-2 border-forest/20 dark:border-gold/30 bg-ivory/70 dark:bg-night/70 font-semibold"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub B: Assurance -->
+          <div id="csub-assurance" class="hidden space-y-4">
+            <div class="rounded-2xl p-4 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs sm:text-sm text-stone-700 dark:text-stone-200">
+                <strong>Assurance Familiale (prioritaire) :</strong> 50 000 FCFA par membre, du 03/01/2027 au 05/12/2027. Taux d'aide fixé à 100 000 FCFA (père et mère).
+              </p>
+              <span id="ass-global-badge" class="shrink-0 px-3 py-1 rounded-xl text-xs font-bold bg-white dark:bg-nightCard border border-amber-200 dark:border-amber-800 text-forest dark:text-gold">0%</span>
+            </div>
+            <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 sm:p-5 shadow-sm overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-stoneLine dark:border-nightLine text-[11px] uppercase text-stone-500">
+                    <th class="py-3 px-3">Membre</th>
+                    <th class="py-3 px-3">Payé</th>
+                    <th class="py-3 px-3">Reste</th>
+                    <th class="py-3 px-3 min-w-[160px]">Progression / 50 000 F</th>
+                    <th class="py-3 px-3">Statut</th>
+                  </tr>
+                </thead>
+                <tbody id="assurance-tbody" class="divide-y divide-stoneLine/60 dark:divide-nightLine/60"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub C: Banque & Caisse scolaire -->
+          <div id="csub-banque" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-7 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+                <div>
+                  <h3 class="text-base font-bold text-stone-900 dark:text-white">Épargne Banque, Prêts &amp; Caisse Scolaire</h3>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Propositions de Grand-Père (Banque), Tata Gladys &amp; Rodrigue (Cassation Juillet) et Kelly (Caisse scolaire).</p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr class="border-b border-stoneLine dark:border-nightLine text-[11px] uppercase text-stone-500">
+                        <th class="py-2.5 px-2">Membre</th>
+                        <th class="py-2.5 px-2">Épargne Banque</th>
+                        <th class="py-2.5 px-2">Caisse Scolaire</th>
+                        <th class="py-2.5 px-2">Prêt restant</th>
+                      </tr>
+                    </thead>
+                    <tbody id="banque-tbody" class="divide-y divide-stoneLine/60 dark:divide-nightLine/60"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Simulateur Cassation Juillet -->
+              <div class="lg:col-span-5 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+                <div>
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white">Simulateur Cassation de Juillet</h4>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Estimez les intérêts d'un prêt bancaire familial avant la rentrée.</p>
+                </div>
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span>Montant emprunté</span>
+                      <span id="sim-amount-lbl" class="font-bold text-forest dark:text-gold">100 000 FCFA</span>
+                    </div>
+                    <input id="sim-amount" type="range" min="25000" max="500000" step="25000" value="100000" oninput="updateBankSim()" class="w-full accent-forest dark:accent-gold" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <div class="flex justify-between text-xs font-medium mb-1">
+                        <span>Taux mensuel</span>
+                        <span id="sim-rate-lbl" class="font-bold text-forest dark:text-gold">5%</span>
+                      </div>
+                      <input id="sim-rate" type="range" min="2" max="10" step="1" value="5" oninput="updateBankSim()" class="w-full accent-forest dark:accent-gold" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs font-medium mb-1">
+                        <span>Durée</span>
+                        <span id="sim-months-lbl" class="font-bold text-forest dark:text-gold">3 mois</span>
+                      </div>
+                      <input id="sim-months" type="range" min="1" max="6" step="1" value="3" oninput="updateBankSim()" class="w-full accent-forest dark:accent-gold" />
+                    </div>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine space-y-2 text-xs sm:text-sm">
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Intérêts générés</span>
+                    <span id="sim-interest" class="font-bold text-goldDeep dark:text-gold">+ 15 000 FCFA</span>
+                  </div>
+                  <div class="flex justify-between pt-2 border-t border-stoneLine dark:border-nightLine">
+                    <span class="font-semibold">Total à rembourser</span>
+                    <span id="sim-total" class="font-bold text-forest dark:text-emerald-400">115 000 FCFA</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub D: Journal & Export -->
+          <div id="csub-journal" class="hidden bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 flex-1">
+                <input id="journal-search" type="text" oninput="renderJournal()" placeholder="Rechercher membre ou note..." class="px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine w-full sm:w-56" />
+                <select id="journal-cat" onchange="renderJournal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+                  <option value="">Toutes catégories</option>
+                  <option value="tontine">Tontine</option>
+                  <option value="gastro">Gastronomie</option>
+                  <option value="assurance">Assurance</option>
+                  <option value="banque_epargne">Épargne Banque</option>
+                  <option value="caisse_scolaire">Caisse scolaire</option>
+                  <option value="banque_pret">Prêt Banque</option>
+                  <option value="banque_remboursement">Remboursement Prêt</option>
+                  <option value="aide">Fonds d'Aide</option>
+                </select>
+              </div>
+              <button onclick="exportJournalCSV()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forestMid text-white transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Exporter Excel (.csv)
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-stoneLine dark:border-nightLine text-[11px] uppercase text-stone-500">
+                    <th class="py-2.5 px-2.5">Date</th>
+                    <th class="py-2.5 px-2.5">Membre</th>
+                    <th class="py-2.5 px-2.5">Catégorie</th>
+                    <th class="py-2.5 px-2.5">Montant</th>
+                    <th class="py-2.5 px-2.5">Note</th>
+                  </tr>
+                </thead>
+                <tbody id="journal-tbody" class="divide-y divide-stoneLine/60 dark:divide-nightLine/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 3: ROTATION 2027                                          -->
+        <!-- ============================================================= -->
+        <section id="tab-rotation" class="tab-panel hidden space-y-5">
+          <div>
+            <h3 class="font-heritage text-2xl font-bold text-forest dark:text-white">Calendrier de Rotation 2027</h3>
+            <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">Réception obligatoire chez chaque adhérent, chaque 1er dimanche du mois à 15h00.</p>
+          </div>
+          <div id="rotation-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 4: RAPPORTS DE SEANCE (ARCHIVE PUBLIQUE & LECTEUR AUDIO)  -->
+        <!-- ============================================================= -->
+        <section id="tab-rapports" class="tab-panel hidden space-y-6">
+          <div id="reports-list-view" class="space-y-5 no-print">
+            <div>
+              <h3 class="font-heritage text-2xl font-bold text-forest dark:text-white">Rapports de Séance</h3>
+              <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">Consultez les comptes rendus publiés, les résolutions et réécoutez les prises de parole audio.</p>
+            </div>
+            <div id="reports-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Full Report Detail View -->
+          <div id="report-detail-view" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+              <button onclick="closeReportDetail()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine hover:border-forest transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                Retour aux rapports
+              </button>
+              <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forestMid text-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                Imprimer / PDF
+              </button>
+            </div>
+            <article id="report-detail-content" class="print-doc bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-3xl p-6 sm:p-8 shadow-sm space-y-6"></article>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- TAB 5: ESPACE BUREAU (PIN: 2027)                              -->
+        <!-- ============================================================= -->
+        <section id="tab-bureau" class="tab-panel hidden space-y-6">
+          <!-- PIN Lock Screen -->
+          <div id="bureau-lock-screen" class="max-w-md mx-auto bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-3xl p-6 sm:p-8 shadow-sm text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-forest/10 dark:bg-gold/15 text-forest dark:text-gold flex items-center justify-center mb-4">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <h3 class="font-heritage text-2xl font-bold text-forest dark:text-white">Espace Réservé au Bureau</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mt-1.5">Saisissez le code PIN du bureau pour gérer les séances, enregistrer les voix et publier sur Telegram.</p>
+            <form onsubmit="unlockBureau(event)" class="mt-6 space-y-4 text-left">
+              <div>
+                <div class="flex justify-between mb-1.5">
+                  <label for="bureau-pin-input" class="text-xs font-semibold">Code PIN</label>
+                  <span class="text-[11px] font-bold text-goldDeep dark:text-gold">Défaut : 2027</span>
+                </div>
+                <input id="bureau-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full px-4 py-2.5 rounded-xl text-center tracking-[0.4em] font-bold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine focus:outline-none focus:ring-2 focus:ring-forest/30" required />
+              </div>
+              <p id="bureau-pin-err" class="text-xs text-rose-600 hidden text-center font-semibold">Code PIN incorrect.</p>
+              <button type="submit" class="w-full py-3 rounded-xl text-sm font-semibold bg-forest hover:bg-forestMid text-white transition">Déverrouiller</button>
+            </form>
+          </div>
+
+          <!-- Unlocked Bureau Workspace -->
+          <div id="bureau-workspace" class="hidden space-y-5">
+            <!-- Top Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-forest text-white rounded-2xl p-4 sm:px-6">
+              <div>
+                <p class="text-xs text-emerald-200">Espace Bureau actif</p>
+                <p class="text-sm font-bold">Gestion des séances, studio vocal, cotisations &amp; Telegram</p>
+              </div>
+              <button onclick="lockBureau()" class="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold bg-black/25 hover:bg-black/40 transition">Verrouiller</button>
+            </div>
+
+            <!-- Bureau 4 Sub-tabs -->
+            <div class="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine">
+              <button id="bsub-btn-live" onclick="switchBureauSubtab('live')" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">A. Séance en direct &amp; Vocal</button>
+              <button id="bsub-btn-saisie" onclick="switchBureauSubtab('saisie')" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">B. Cotisations &amp; Tranches</button>
+              <button id="bsub-btn-membres" onclick="switchBureauSubtab('membres')" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">C. Membres &amp; Connexion</button>
+              <button id="bsub-btn-telegram" onclick="switchBureauSubtab('telegram')" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">D. Centre Telegram</button>
+            </div>
+
+            <!-- =================================================== -->
+            <!-- BUREAU A: SEANCE EN DIRECT & STUDIO VOCAL           -->
+            <!-- =================================================== -->
+            <div id="bsub-live" class="space-y-6">
+              <!-- 1. Sélecteur de séance -->
+              <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div>
+                    <h4 class="text-base font-bold text-stone-900 dark:text-white">1. Sélection de la séance</h4>
+                    <p class="text-xs text-stone-500 dark:text-stone-400">Choisissez la séance du jour pour charger son brouillon de rapport et pointer les membres.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="live-session-select" onchange="loadLiveSession()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine"></select>
+                    <button onclick="createExtraSession()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-stoneLine dark:border-nightLine hover:bg-ivory dark:hover:bg-night transition">+ Séance extraordinaire</button>
+                  </div>
+                </div>
+                <div id="live-session-totals" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-stoneLine dark:border-nightLine text-xs"></div>
+              </div>
+
+              <!-- 2. Pointage rapide -->
+              <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-base font-bold text-stone-900 dark:text-white">2. Pointage rapide de la séance</h4>
+                    <p class="text-xs text-stone-500 dark:text-stone-400">Activez Présence, Tontine (10 000 F) et Gastro (3 000 F) en 1 clic.</p>
+                  </div>
+                </div>
+                <div id="live-pointage-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+              </div>
+
+              <!-- 3. Studio Prise de parole vocale par membre -->
+              <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-5">
+                <div>
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white">3. Studio Prise de parole vocale par membre</h4>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Cliquez sur le nom du membre qui prend la parole, puis lancez l'enregistrement (audio réel + transcription française en direct).</p>
+                </div>
+
+                <!-- Member Buttons Grid -->
+                <div id="studio-members-grid" class="flex flex-wrap gap-2"></div>
+
+                <!-- Active Speaker Console -->
+                <div class="rounded-2xl p-4 sm:p-5 bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span class="text-[11px] uppercase tracking-wider font-bold text-stone-500">Orateur sélectionné</span>
+                      <p id="studio-active-speaker" class="text-base font-bold text-forest dark:text-gold">Sélectionnez un membre ci-dessus</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <span id="studio-timer" class="font-mono text-sm font-bold px-3 py-1 rounded-lg bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine">00:00</span>
+                      <button id="studio-rec-btn" onclick="toggleSpeakerRecording()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                        Démarrer l'enregistrement vocal
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Live Volume Meter -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-stone-500">
+                      <span id="studio-rec-status">Prêt à enregistrer</span>
+                      <span id="studio-speech-hint">Dictée française active</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-stone-200 dark:bg-nightCard overflow-hidden">
+                      <div id="studio-volume-bar" class="h-full bg-emerald-500 transition-all duration-75" style="width: 0%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Editable Transcription -->
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Transcription des propos (modifiable librement)</label>
+                    <textarea id="studio-transcript" rows="3" placeholder="La parole dictée apparaît ici en direct... Vous pouvez aussi corriger ou compléter au clavier." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine focus:outline-none focus:ring-2 focus:ring-forest/30"></textarea>
+                  </div>
+
+                  <!-- Audio Preview & Actions -->
+                  <div id="studio-preview-box" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine">
+                    <audio id="studio-audio-preview" controls class="w-full sm:w-72"></audio>
+                    <button onclick="resetSpeakerClip()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition shrink-0">Recommencer</button>
+                  </div>
+
+                  <div class="flex justify-end">
+                    <button onclick="saveInterventionToReport()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-forest hover:bg-forestMid text-white transition">
+                      Enregistrer dans le rapport
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Recorded Interventions List -->
+                <div class="space-y-2.5">
+                  <h5 class="text-xs font-bold uppercase tracking-wider text-stone-500">Interventions enregistrées pour cette séance</h5>
+                  <div id="live-interventions-list" class="space-y-2.5"></div>
+                </div>
+              </div>
+
+              <!-- 4. Ordre du jour, Résolutions & Mot de fin -->
+              <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+                <h4 class="text-base font-bold text-stone-900 dark:text-white">4. Ordre du jour, Résolutions &amp; Mot de fin</h4>
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Ordre du jour</label>
+                    <input id="live-ordre-jour" type="text" placeholder="Ex: 1. Présence | 2. Cotisations | 3. Prises de parole | 4. Mot de fin" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Résolutions retenues</label>
+                    <textarea id="live-resolutions" rows="3" placeholder="Notez ici les décisions clés validées par la famille..." class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine"></textarea>
+                  </div>
+                  <div class="p-4 rounded-xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <label class="text-xs font-bold text-forest dark:text-gold">Mot de fin (Grand-Père / Président)</label>
+                      <button id="motfin-rec-btn" onclick="toggleMotFinRecording()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition self-start sm:self-auto">
+                        <span class="w-2 h-2 rounded-full bg-white"></span>
+                        Enregistrer l'audio du Mot de fin
+                      </button>
+                    </div>
+                    <textarea id="live-mot-fin" rows="2" placeholder="Texte du mot de fin..." class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine"></textarea>
+                    <div id="motfin-audio-wrap" class="hidden pt-1">
+                      <audio id="motfin-audio-player" controls class="w-full max-w-md"></audio>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. Actions Brouillon & Clôture -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-stoneLine dark:border-nightLine">
+                  <button onclick="saveDraftReport()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-stoneLine dark:border-nightLine hover:bg-ivory dark:hover:bg-night transition">
+                    Sauvegarder le brouillon
+                  </button>
+                  <button onclick="confirmPublishReport()" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-forest hover:bg-forestMid text-white shadow-md transition">
+                    Clôturer la séance &amp; Publier le rapport (+ Telegram)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- =================================================== -->
+            <!-- BUREAU B: SAISIE COTISATIONS & TRANCHES             -->
+            <!-- =================================================== -->
+            <div id="bsub-saisie" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-5 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm">
+                <h4 class="text-base font-bold text-stone-900 dark:text-white mb-1">Enregistrer un versement</h4>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Assurance, Banque, Caisse scolaire, Aide ou rattrapage Tontine.</p>
+                <form onsubmit="submitCotisationForm(event)" class="space-y-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Membre</label>
+                    <select id="saisie-member" onchange="updateSaisieAssHint()" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine"></select>
+                    <p id="saisie-ass-hint" class="text-[11px] font-semibold text-forest dark:text-gold mt-1"></p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Catégorie</label>
+                    <select id="saisie-cat" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+                      <option value="assurance">Assurance Familiale (50 000 F)</option>
+                      <option value="banque_epargne">Épargne Banque</option>
+                      <option value="caisse_scolaire">Caisse Scolaire</option>
+                      <option value="banque_pret">Prêt Banque accordé</option>
+                      <option value="banque_remboursement">Remboursement Prêt</option>
+                      <option value="aide">Fonds d'Aide</option>
+                      <option value="tontine">Tontine</option>
+                      <option value="gastro">Gastronomie</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Séance liée (optionnel)</label>
+                    <select id="saisie-seance" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Montant (FCFA)</label>
+                    <input id="saisie-amount" type="number" min="500" step="500" value="10000" class="w-full px-3.5 py-2 rounded-xl text-sm font-bold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" required />
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                      <button type="button" onclick="quickAddSaisie(5000)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">+5 000 F</button>
+                      <button type="button" onclick="quickAddSaisie(10000)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">+10 000 F</button>
+                      <button type="button" onclick="quickAddSaisie(25000)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">+25 000 F</button>
+                      <button type="button" onclick="solderAssuranceSaisie()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Solder le reste Assurance</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Date</label>
+                      <input id="saisie-date" type="date" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" required />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Note</label>
+                      <input id="saisie-note" type="text" placeholder="Ex: Tranche 1" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-forest hover:bg-forestMid text-white transition">Enregistrer le versement</button>
+                </form>
+              </div>
+
+              <div class="lg:col-span-7 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-3">
+                <h4 class="text-base font-bold text-stone-900 dark:text-white">Dernières transactions enregistrées</h4>
+                <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead class="sticky top-0 bg-ivory dark:bg-night">
+                      <tr class="text-stone-500">
+                        <th class="py-2 px-2.5">Date</th>
+                        <th class="py-2 px-2.5">Membre</th>
+                        <th class="py-2 px-2.5">Catégorie</th>
+                        <th class="py-2 px-2.5">Montant</th>
+                        <th class="py-2 px-2.5 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="bureau-recent-tx" class="divide-y divide-stoneLine/60 dark:divide-nightLine/60"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- =================================================== -->
+            <!-- BUREAU C: MEMBRES & CONNEXION                       -->
+            <!-- =================================================== -->
+            <div id="bsub-membres" class="hidden space-y-6">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Ajouter un membre -->
+                <div class="lg:col-span-5 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm">
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white mb-1">Ajouter un membre</h4>
+                  <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Validation stricte du nom et du numéro camerounais.</p>
+                  <form onsubmit="submitNewMember(event)" class="space-y-3">
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Nom complet</label>
+                      <input id="nm-fullname" type="text" placeholder="Ex: FOTSO Jean-Marc" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" required />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold mb-1">Surnom / Prénom</label>
+                        <input id="nm-surnom" type="text" placeholder="Ex: Jean-Marc" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" required />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold mb-1">Téléphone (optionnel)</label>
+                        <input id="nm-phone" type="tel" maxlength="9" inputmode="numeric" placeholder="690123456" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold mb-1">Rôle Bureau</label>
+                        <input id="nm-role" type="text" value="Membre" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold mb-1">Ordre rotation</label>
+                        <input id="nm-ordre" type="number" min="1" max="50" placeholder="Optionnel" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                      </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                      <input id="nm-adherent" type="checkbox" checked class="rounded accent-forest w-4 h-4" />
+                      Adhérent à la Tontine (10 000 F)
+                    </label>
+                    <p id="nm-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+                    <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-forest hover:bg-forestMid text-white transition">Ajouter le membre</button>
+                  </form>
+                </div>
+
+                <!-- Liste des membres -->
+                <div class="lg:col-span-7 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-3">
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white">Annuaire des membres</h4>
+                  <div id="bureau-members-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+              </div>
+
+              <!-- Connexion Supabase & Apps Script + PIN -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-8 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h4 class="text-base font-bold text-stone-900 dark:text-white">Connexion Supabase &amp; Google Apps Script</h4>
+                      <p class="text-xs text-stone-500 dark:text-stone-400">Testez vos clés en direct ici (sauvegardées sur cet appareil) ou collez-les dans <code>APP_CONFIG</code> pour Netlify.</p>
+                    </div>
+                    <span id="conn-panel-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Mode Aperçu</span>
+                  </div>
+                  <div class="space-y-3">
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Supabase Project URL</label>
+                      <input id="cfg-sb-url" type="url" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">Supabase Anon / Public Key</label>
+                      <input id="cfg-sb-key" type="password" placeholder="eyJ... ou sb_publishable_..." class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold mb-1">URL Google Apps Script (/exec)</label>
+                      <input id="cfg-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" />
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <button onclick="saveConnectionOverrides()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forestMid text-white transition">Enregistrer &amp; Connecter</button>
+                      <button onclick="clearConnectionOverrides()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-stoneLine dark:border-nightLine hover:bg-ivory dark:hover:bg-night transition">Effacer les clés locales</button>
+                      <button id="btn-reset-demo" onclick="resetDemoData()" class="px-4 py-2 rounded-xl text-xs font-semibold text-rose-600 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">Réinitialiser les données démo</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-3">
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white">Modifier le Code PIN</h4>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Enregistré dans Supabase (<code>parametres.pin_bureau</code>).</p>
+                  <form onsubmit="updateBureauPin(event)" class="space-y-3">
+                    <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" maxlength="8" placeholder="Nouveau PIN (4-8 chiffres)" class="w-full px-3.5 py-2 rounded-xl text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine" required />
+                    <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-gold dark:text-night text-white transition">Mettre à jour le PIN</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- =================================================== -->
+            <!-- BUREAU D: CENTRE TELEGRAM                           -->
+            <!-- =================================================== -->
+            <div id="bsub-telegram" class="hidden bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 class="text-base font-bold text-stone-900 dark:text-white">Centre de Diffusion Telegram</h4>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Envoyez des messages automatisés dans le groupe familial via votre relais Google Apps Script.</p>
+                </div>
+                <button onclick="testTelegramBot()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-forest text-forest dark:border-gold dark:text-gold hover:bg-forest/5 transition">
+                  Tester la connexion Bot Telegram
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="loadTgTemplate('rappel')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine hover:border-forest">Rappel prochaine séance</button>
+                <button onclick="loadTgTemplate('bilan')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine hover:border-forest">Bilan financier actuel</button>
+                <button onclick="loadTgTemplate('assurance')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine hover:border-forest">Point sur l'Assurance (50 000 F)</button>
+                <button onclick="loadTgTemplate('libre')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine hover:border-forest">Message libre</button>
+              </div>
+
+              <textarea id="tg-message-box" rows="7" placeholder="Rédigez ou générez un message Telegram..." class="w-full px-4 py-3 rounded-2xl text-xs sm:text-sm bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine focus:outline-none focus:ring-2 focus:ring-forest/30"></textarea>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <button onclick="copyText(document.getElementById('tg-message-box').value)" class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-stoneLine dark:border-nightLine hover:bg-ivory dark:hover:bg-night transition">
+                  Copier le texte
+                </button>
+                <button onclick="sendCustomTelegram()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white transition">
+                  Envoyer dans le groupe Telegram
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-nightCard/95 backdrop-blur-md border-t border-stoneLine dark:border-nightLine px-1.5 py-1.5 no-print" id="mobile-nav">
+    <div class="grid grid-cols-5 gap-1">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="m-nav-btn py-2 rounded-xl text-[10px] font-semibold text-center">Accueil</button>
+      <button data-tab="cotisations" onclick="switchTab('cotisations')" class="m-nav-btn py-2 rounded-xl text-[10px] font-semibold text-center">Cotisations</button>
+      <button data-tab="rotation" onclick="switchTab('rotation')" class="m-nav-btn py-2 rounded-xl text-[10px] font-semibold text-center">Rotation</button>
+      <button data-tab="rapports" onclick="switchTab('rapports')" class="m-nav-btn py-2 rounded-xl text-[10px] font-semibold text-center">Rapports</button>
+      <button data-tab="bureau" onclick="switchTab('bureau')" class="m-nav-btn py-2 rounded-xl text-[10px] font-semibold text-center">Bureau</button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION BACKEND (A REMPLIR AVANT DEPLOIEMENT NETLIFY)
+    // =========================================================================
+    const APP_CONFIG = {
+      SUPABASE_URL: "https://onkvvxstmzmxtiqaqzuv.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_AW1OdeHdP0-tKS8fJN2XYw_bKUsRHZw",
+      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxtHRUN3fevfS-OjEVqtimShBC2sTBhHd7UeJ4dep0l8SWxJ2inUFTTdtwXn8myL3A/exec",
+      TELEGRAM_SECRET: "1968"
+    };
+
+    const LS_DEMO_KEY = "foh_gantio_demo_db_v1";
+    const LS_CFG_KEY = "foh_gantio_cfg_override_v1";
+
+    let sbClient = null;
+    let isLiveSupabase = false;
+    let activeConfig = { ...APP_CONFIG };
+
+    // Application State
+    let DB = {
+      parametres: {
+        pin_bureau: "2027",
+        montant_tontine: "10000",
+        montant_gastro: "3000",
+        montant_assurance: "50000",
+        montant_aide: "100000",
+        devise: "Seul on va plus vite, mais ensemble on va plus loin."
+      },
+      membres: [],
+      seances: [],
+      presences: [],
+      cotisations: [],
+      rapports: [],
+      interventions: []
+    };
+
+    let UI = {
+      tab: "dashboard",
+      cotSub: "grille",
+      bureauSub: "live",
+      bureauUnlocked: false,
+      currentLiveSeanceId: null,
+      currentDraftRapportId: null,
+      selectedSpeakerId: null
+    };
+
+    // Audio & Speech Recognition State
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordedBlob = null;
+    let recordedExt = "webm";
+    let recordedDuration = 0;
+    let recTimerInterval = null;
+    let audioCtx = null;
+    let analyser = null;
+    let volumeAnimId = null;
+    let speechRec = null;
+    let isRecordingSpeaker = false;
+    let isRecordingMotFin = false;
+    let motFinBlob = null;
+    let motFinExt = "webm";
+
+    // =========================================================================
+    // 1. DEMO FALLBACK DATA (EXACT CONSTITUTIVE SESSION 19/12/2026)
+    // =========================================================================
+    function createDemoSeed() {
+      const m = [
+        { id: "m-1", nom_complet: "DOUNGUE Pierre Roger", surnom: "Grand-Père", role_bureau: "Président d'honneur & Trésorier", telephone: "", ordre_rotation: 1, est_adherent_tontine: true, actif: true },
+        { id: "m-2", nom_complet: "DJOUMESSI Rodrigue", surnom: "Rodrigue", role_bureau: "Censeur", telephone: "", ordre_rotation: 2, est_adherent_tontine: true, actif: true },
+        { id: "m-3", nom_complet: "DONKENG Franklin", surnom: "Franky", role_bureau: "Secrétaire", telephone: "", ordre_rotation: 3, est_adherent_tontine: true, actif: true },
+        { id: "m-4", nom_complet: "AZANGUE Henri", surnom: "Henri", role_bureau: "Président", telephone: "", ordre_rotation: 4, est_adherent_tontine: true, actif: true },
+        { id: "m-5", nom_complet: "DONKENG Laura", surnom: "Laura", role_bureau: "Membre", telephone: "", ordre_rotation: 5, est_adherent_tontine: true, actif: true },
+        { id: "m-6", nom_complet: "WOUPIPE Roseline", surnom: "Roseline", role_bureau: "Membre", telephone: "", ordre_rotation: 6, est_adherent_tontine: true, actif: true },
+        { id: "m-7", nom_complet: "DJOUAKA Rodane", surnom: "Rodane", role_bureau: "Membre", telephone: "", ordre_rotation: 7, est_adherent_tontine: true, actif: true },
+        { id: "m-8", nom_complet: "DONGO Dorinelle", surnom: "Dorinelle", role_bureau: "Membre", telephone: "", ordre_rotation: 8, est_adherent_tontine: true, actif: true },
+        { id: "m-9", nom_complet: "MOMO Gladys", surnom: "Tata Gladys", role_bureau: "Membre", telephone: "", ordre_rotation: null, est_adherent_tontine: false, actif: true },
+        { id: "m-10", nom_complet: "MAFFO Miriame", surnom: "Miriame", role_bureau: "Membre", telephone: "", ordre_rotation: null, est_adherent_tontine: false, actif: true },
+        { id: "m-11", nom_complet: "AZAMBOU Falone", surnom: "Kelly", role_bureau: "Membre", telephone: "", ordre_rotation: null, est_adherent_tontine: false, actif: true }
+      ];
+
+      const s = [
+        { id: "s-1", numero: 1, date_seance: "2027-01-03", heure: "15h00", hote_id: "m-1", hote_nom: "Grand-Père & sa femme", lieu: "Douala", statut: "planifiee" },
+        { id: "s-2", numero: 2, date_seance: "2027-02-07", heure: "15h00", hote_id: "m-2", hote_nom: "DJOUMESSI Rodrigue", lieu: "Douala", statut: "planifiee" },
+        { id: "s-3", numero: 3, date_seance: "2027-03-07", heure: "15h00", hote_id: "m-3", hote_nom: "DONKENG Franklin", lieu: "Douala", statut: "planifiee" },
+        { id: "s-4", numero: 4, date_seance: "2027-04-04", heure: "15h00", hote_id: "m-4", hote_nom: "AZANGUE Henri", lieu: "Douala", statut: "planifiee" },
+        { id: "s-5", numero: 5, date_seance: "2027-05-02", heure: "15h00", hote_id: "m-5", hote_nom: "DONKENG Laura", lieu: "Douala", statut: "planifiee" },
+        { id: "s-6", numero: 6, date_seance: "2027-06-06", heure: "15h00", hote_id: "m-6", hote_nom: "WOUPIPE Roseline", lieu: "Douala", statut: "planifiee" },
+        { id: "s-7", numero: 7, date_seance: "2027-07-04", heure: "15h00", hote_id: "m-7", hote_nom: "DJOUAKA Rodane", lieu: "Douala", statut: "planifiee" },
+        { id: "s-8", numero: 8, date_seance: "2027-08-01", heure: "15h00", hote_id: "m-8", hote_nom: "DONGO Dorinelle", lieu: "Douala", statut: "planifiee" }
+      ];
+
+      const r = [
+        {
+          id: "r-init",
+          seance_id: null,
+          titre: "Assise constitutive - Famille Foh Gantio de Douala",
+          date_rapport: "2026-12-19",
+          hote_nom: "Grand-Père (DOUNGUE Pierre Roger)",
+          ordre_du_jour: "1. Présence | 2. Mise en place par Grand-Père | 3. Élection du bureau | 4. Modalités d'adhésion | 5. Plan de rotation | 6. Prise de parole des membres | 7. Suggestions | 8. Mot de fin",
+          resolutions: "Tontine fixée à 10 000 FCFA/membre, Gastronomie à 3 000 FCFA/membre, Assurance à 50 000 FCFA (du 03/01/2027 au 05/12/2027), Aide fixée à 100 000 FCFA (père et mère). Séances chaque 1er dimanche du mois à 15h00. Projet Banque et Caisse scolaire à étudier avec cassation envisagée en juillet.",
+          mot_de_fin: "Grand-Père souhaite que le Tout-Puissant accompagne cette initiative et qu'elle s'étende aux autres villes : « Seul on va plus vite, mais ensemble on va plus loin. »",
+          mot_de_fin_audio_url: null,
+          presents_noms: ["DOUNGUE Pierre Roger", "MOMO Gladys", "AZANGUE Henri", "MAFFO Miriame", "DJOUMESSI Rodrigue", "AZAMBOU Falone", "DONKENG Laura", "DONKENG Franklin"],
+          bilan_financier: { tontine: 0, gastro: 0, assurance: 0, banque: 0, note: "Séance constitutive - début des cotisations le 03/01/2027" },
+          statut: "publie",
+          publie_le: "2026-12-19T18:00:00Z"
+        }
+      ];
+
+      const inter = [
+        { id: "i-1", rapport_id: "r-init", membre_id: "m-1", membre_nom: "Grand-Père", transcription: "Propose de mettre sur pied la rubrique banque pour permettre de prêter et générer des intérêts.", audio_url: null, duree_secondes: 0, ordre: 1 },
+        { id: "i-2", rapport_id: "r-init", membre_id: "m-9", membre_nom: "Tata Gladys", transcription: "Propose de faire la cassation de la caisse plutôt en juillet. De ce fait, la caisse ira de juillet en juillet.", audio_url: null, duree_secondes: 0, ordre: 2 },
+        { id: "i-3", rapport_id: "r-init", membre_id: "m-4", membre_nom: "Henri", transcription: "Épouse tout ce qui s'est dit et rappelle que l'initiative vise la cohésion fraternelle.", audio_url: null, duree_secondes: 0, ordre: 3 },
+        { id: "i-4", rapport_id: "r-init", membre_id: "m-2", membre_nom: "Rodrigue", transcription: "Épouse l'idée de casser la caisse en juillet et prie chaque membre d'être honnête et conscient entre nous. D'accord sur tous les points.", audio_url: null, duree_secondes: 0, ordre: 4 },
+        { id: "i-5", rapport_id: "r-init", membre_id: "m-11", membre_nom: "Kelly", transcription: "Propose la banque scolaire afin de casser en début de chaque rentrée. D'accord pour tous les autres points.", audio_url: null, duree_secondes: 0, ordre: 5 },
+        { id: "i-6", rapport_id: "r-init", membre_id: "m-10", membre_nom: "Miriame", transcription: "Épouse toutes les idées et les points retenus.", audio_url: null, duree_secondes: 0, ordre: 6 },
+        { id: "i-7", rapport_id: "r-init", membre_id: "m-5", membre_nom: "Laura", transcription: "Apprécie et valide toutes les conclusions.", audio_url: null, duree_secondes: 0, ordre: 7 },
+        { id: "i-8", rapport_id: "r-init", membre_id: "m-3", membre_nom: "Franky", transcription: "Valide toutes les résolutions prises lors de la séance et propose de numériser cette initiative.", audio_url: null, duree_secondes: 0, ordre: 8 }
+      ];
+
+      return {
+        parametres: { ...DB.parametres },
+        membres: m,
+        seances: s,
+        presences: [],
+        cotisations: [],
+        rapports: r,
+        interventions: inter
+      };
+    }
+
+    function saveDemoDB() {
+      if (!isLiveSupabase) {
+        try { localStorage.setItem(LS_DEMO_KEY, JSON.stringify(DB)); } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 2. SUPABASE & CONFIG INITIALIZATION
+    // =========================================================================
+    function resolveConfig() {
+      let override = {};
+      try {
+        const raw = localStorage.getItem(LS_CFG_KEY);
+        if (raw) override = JSON.parse(raw);
+      } catch (e) {}
+      activeConfig = {
+        SUPABASE_URL: (override.SUPABASE_URL || APP_CONFIG.SUPABASE_URL || "").trim(),
+        SUPABASE_ANON_KEY: (override.SUPABASE_ANON_KEY || APP_CONFIG.SUPABASE_ANON_KEY || "").trim(),
+        APPS_SCRIPT_URL: (override.APPS_SCRIPT_URL || APP_CONFIG.APPS_SCRIPT_URL || "").trim(),
+        TELEGRAM_SECRET: APP_CONFIG.TELEGRAM_SECRET
+      };
+
+      const validSb = activeConfig.SUPABASE_URL.startsWith("http") &&
+                      !activeConfig.SUPABASE_URL.includes("COLLEZ_VOTRE") &&
+                      activeConfig.SUPABASE_ANON_KEY.length > 20 &&
+                      !activeConfig.SUPABASE_ANON_KEY.includes("COLLEZ_VOTRE");
+
+      if (validSb && window.supabase) {
+        sbClient = window.supabase.createClient(activeConfig.SUPABASE_URL, activeConfig.SUPABASE_ANON_KEY);
+        isLiveSupabase = true;
+      } else {
+        sbClient = null;
+        isLiveSupabase = false;
+      }
+      updateConnectionBadges();
+    }
+
+    function updateConnectionBadges() {
+      const sbBadge = document.getElementById("sidebar-conn-badge");
+      const mobBadge = document.getElementById("mobile-conn-badge");
+      const panelBadge = document.getElementById("conn-panel-status");
+      const resetDemoBtn = document.getElementById("btn-reset-demo");
+
+      if (isLiveSupabase) {
+        sbBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Supabase en direct`;
+        sbBadge.className = "mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 transition";
+        mobBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>En direct`;
+        mobBadge.className = "lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300";
+        if (panelBadge) {
+          panelBadge.textContent = "Supabase en direct";
+          panelBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800";
+        }
+        if (resetDemoBtn) resetDemoBtn.classList.add("hidden");
+      } else {
+        sbBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold"></span>Mode Aperçu`;
+        sbBadge.className = "mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50 transition";
+        mobBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold"></span>Aperçu`;
+        mobBadge.className = "lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300";
+        if (panelBadge) {
+          panelBadge.textContent = "Mode Aperçu (Démo locale)";
+          panelBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
+        }
+        if (resetDemoBtn) resetDemoBtn.classList.remove("hidden");
+      }
+
+      // Fill inputs
+      const u = document.getElementById("cfg-sb-url");
+      const k = document.getElementById("cfg-sb-key");
+      const g = document.getElementById("cfg-gas-url");
+      if (u && !activeConfig.SUPABASE_URL.includes("COLLEZ")) u.value = activeConfig.SUPABASE_URL;
+      if (k && !activeConfig.SUPABASE_ANON_KEY.includes("COLLEZ")) k.value = activeConfig.SUPABASE_ANON_KEY;
+      if (g && !activeConfig.APPS_SCRIPT_URL.includes("COLLEZ")) g.value = activeConfig.APPS_SCRIPT_URL;
+    }
+
+    async function refreshAllData(silent = false) {
+      if (!silent) showLoader("Synchronisation des données...");
+      try {
+        if (isLiveSupabase) {
+          const [pRes, mRes, sRes, prRes, cRes, rRes, iRes] = await Promise.all([
+            sbClient.from("parametres").select("*"),
+            sbClient.from("membres").select("*").order("ordre_rotation", { ascending: true, nullsFirst: false }).order("nom_complet"),
+            sbClient.from("seances").select("*").order("date_seance", { ascending: true }),
+            sbClient.from("presences").select("*"),
+            sbClient.from("cotisations").select("*").order("date_paiement", { ascending: false }).order("created_at", { ascending: false }),
+            sbClient.from("rapports").select("*").order("date_rapport", { ascending: false }).order("created_at", { ascending: false }),
+            sbClient.from("interventions").select("*").order("ordre", { ascending: true }).order("created_at", { ascending: true })
+          ]);
+
+          if (pRes.error) throw pRes.error;
+          if (mRes.error) throw mRes.error;
+
+          const paramMap = { ...DB.parametres };
+          (pRes.data || []).forEach(row => { paramMap[row.cle] = row.valeur; });
+          DB.parametres = paramMap;
+          DB.membres = mRes.data || [];
+          DB.seances = sRes.data || [];
+          DB.presences = prRes.data || [];
+          DB.cotisations = cRes.data || [];
+          DB.rapports = rRes.data || [];
+          DB.interventions = iRes.data || [];
+        } else {
+          const saved = localStorage.getItem(LS_DEMO_KEY);
+          if (saved) {
+            DB = JSON.parse(saved);
+          } else {
+            DB = createDemoSeed();
+            saveDemoDB();
+          }
+        }
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        showToast("Erreur de connexion Supabase : " + (err.message || err), "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITIES (TOAST, LOADER, CONFIRM, CLIPBOARD, FORMATTERS)
+    // =========================================================================
+    function showToast(msg, type = "success") {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const bg = type === "error" ? "bg-rose-600" : type === "info" ? "bg-sky-700" : "bg-forest dark:bg-forestMid";
+      el.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl ${bg} text-white text-xs sm:text-sm font-medium shadow-xl transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3400);
+    }
+
+    function showLoader(text = "Chargement...") {
+      document.getElementById("global-loader-text").textContent = text;
+      const el = document.getElementById("global-loader");
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function hideLoader() {
+      const el = document.getElementById("global-loader");
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    let confirmActionFn = null;
+    function openConfirm(title, desc, onOk, okLabel = "Confirmer") {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-desc").textContent = desc;
+      const btn = document.getElementById("confirm-ok-btn");
+      btn.textContent = okLabel;
+      confirmActionFn = onOk;
+      const m = document.getElementById("confirm-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById("confirm-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      confirmActionFn = null;
+    }
+
+    document.getElementById("confirm-ok-btn").addEventListener("click", async () => {
+      const fn = confirmActionFn;
+      closeConfirmModal();
+      if (typeof fn === "function") await fn();
+    });
+
+    function copyText(text) {
+      if (!text) return;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copié dans le presse-papiers !");
+      } catch (e) {
+        showToast("Impossible de copier automatiquement.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtFCFA(n) {
+      return Number(n || 0).toLocaleString("fr-FR") + " FCFA";
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "-";
+      const p = String(iso).slice(0, 10).split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function catLabel(cat) {
+      const map = {
+        tontine: "Tontine",
+        gastro: "Gastronomie",
+        assurance: "Assurance",
+        banque_epargne: "Épargne Banque",
+        banque_pret: "Prêt Banque",
+        banque_remboursement: "Remboursement Prêt",
+        caisse_scolaire: "Caisse scolaire",
+        aide: "Fonds d'Aide"
+      };
+      return map[cat] || cat;
+    }
+
+    function getRate(key, def) {
+      return Number(DB.parametres[key] || def);
+    }
+
+    function getActiveMembers() {
+      return DB.membres.filter(m => m.actif !== false);
+    }
+
+    function getMemberName(id) {
+      const m = DB.membres.find(x => x.id === id);
+      return m ? m.nom_complet : "Membre";
+    }
+
+    function getInitials(name) {
+      return String(name || "FG").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
+    }
+
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle("dark");
+      try { localStorage.setItem("fg_theme_v2", dark ? "dark" : "light"); } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION
+    // =========================================================================
+    const TAB_HEADERS = {
+      dashboard: "Tableau de bord",
+      cotisations: "Suivi des Cotisations",
+      rotation: "Calendrier de Rotation 2027",
+      rapports: "Rapports de Séance",
+      bureau: "Espace Bureau"
+    };
+
+    function switchTab(tab) {
+      UI.tab = tab;
+      document.getElementById("header-title").textContent = TAB_HEADERS[tab] || "Portail";
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tab)?.classList.remove("hidden");
+
+      document.querySelectorAll("#desktop-nav .nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? "nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-forest text-white dark:bg-gold/20 dark:text-gold shadow-sm transition"
+          : "nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-stone-600 dark:text-stone-400 hover:bg-ivory dark:hover:bg-night transition";
+      });
+
+      document.querySelectorAll("#mobile-nav .m-nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? "m-nav-btn py-2 rounded-xl text-[10px] font-bold text-center text-forest dark:text-gold bg-forest/10 dark:bg-gold/15 transition"
+          : "m-nav-btn py-2 rounded-xl text-[10px] font-medium text-center text-stone-500 dark:text-stone-400 transition";
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openConnectionTab() {
+      switchTab("bureau");
+      if (UI.bureauUnlocked) switchBureauSubtab("membres");
+    }
+
+    function switchCotSubtab(sub) {
+      UI.cotSub = sub;
+      ["grille", "assurance", "banque", "journal"].forEach(k => {
+        document.getElementById("csub-" + k).classList.toggle("hidden", k !== sub);
+        const b = document.getElementById("csub-btn-" + k);
+        b.className = k === sub
+          ? "csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest text-white dark:bg-gold dark:text-night transition"
+          : "csub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-stone-400 hover:bg-ivory dark:hover:bg-night transition";
+      });
+    }
+
+    function switchBureauSubtab(sub) {
+      UI.bureauSub = sub;
+      ["live", "saisie", "membres", "telegram"].forEach(k => {
+        document.getElementById("bsub-" + k).classList.toggle("hidden", k !== sub);
+        const b = document.getElementById("bsub-btn-" + k);
+        b.className = k === sub
+          ? "bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest text-white dark:bg-gold dark:text-night transition"
+          : "bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-stone-400 hover:bg-ivory dark:hover:bg-night transition";
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDERING ALL VIEWS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("hero-motto").textContent = "« " + (DB.parametres.devise || "Seul on va plus vite, mais ensemble on va plus loin.") + " »";
+      populateAllDropdowns();
+      renderKPIs();
+      renderPersonalSituation();
+      renderBureauDirectory();
+      renderMatrix();
+      renderAssuranceTable();
+      renderBanqueTable();
+      renderJournal();
+      renderRotation();
+      renderReportsList();
+      renderBureauMembersList();
+      renderBureauRecentTx();
+      updateSaisieAssHint();
+      if (UI.bureauUnlocked) loadLiveSession();
+    }
+
+    function populateAllDropdowns() {
+      const actives = getActiveMembers();
+      const mOpts = actives.map(m => `<option value="${m.id}">${escapeHtml(m.nom_complet)}${m.surnom ? " (" + escapeHtml(m.surnom) + ")" : ""}</option>`).join("");
+      const sOpts = DB.seances.map(s => `<option value="${s.id}">Séance #${s.numero} - ${fmtDate(s.date_seance)} (${escapeHtml(s.hote_nom)})</option>`).join("");
+
+      ["personal-member-select", "saisie-member"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = mOpts;
+        if (prev && actives.some(m => m.id === prev)) el.value = prev;
+      });
+
+      const sSaisie = document.getElementById("saisie-seance");
+      if (sSaisie) {
+        const prev = sSaisie.value;
+        sSaisie.innerHTML = `<option value="">Aucune séance spécifique</option>` + sOpts;
+        sSaisie.value = prev;
+      }
+
+      const sLive = document.getElementById("live-session-select");
+      if (sLive) {
+        const prev = UI.currentLiveSeanceId || sLive.value;
+        sLive.innerHTML = sOpts;
+        if (prev && DB.seances.some(s => s.id === prev)) sLive.value = prev;
+      }
+    }
+
+    function renderKPIs() {
+      const sumCat = c => DB.cotisations.filter(x => x.categorie === c).reduce((a, b) => a + Number(b.montant || 0), 0);
+      const tontine = sumCat("tontine");
+      const gastro = sumCat("gastro");
+      const assurance = sumCat("assurance");
+      const banque = sumCat("banque_epargne") + sumCat("caisse_scolaire");
+      const aide = sumCat("aide");
+
+      const assTarget = getActiveMembers().length * getRate("montant_assurance", 50000);
+      const pct = assTarget > 0 ? Math.min(100, Math.round((assurance / assTarget) * 100)) : 0;
+
+      document.getElementById("kpi-tontine").textContent = fmtFCFA(tontine);
+      document.getElementById("kpi-gastro").textContent = fmtFCFA(gastro);
+      document.getElementById("kpi-assurance").textContent = fmtFCFA(assurance);
+      document.getElementById("kpi-ass-goal").textContent = "Obj. " + fmtFCFA(assTarget);
+      document.getElementById("kpi-ass-pct").textContent = pct + "%";
+      document.getElementById("kpi-ass-bar").style.width = pct + "%";
+      document.getElementById("ass-global-badge").textContent = pct + "% collecté";
+      document.getElementById("kpi-banque").textContent = fmtFCFA(banque);
+      document.getElementById("kpi-aide").textContent = fmtFCFA(aide);
+    }
+
+    function renderPersonalSituation() {
+      const mid = document.getElementById("personal-member-select")?.value;
+      const body = document.getElementById("personal-situation-body");
+      if (!mid || !body) return;
+
+      const txs = DB.cotisations.filter(c => c.membre_id === mid);
+      const sum = cat => txs.filter(c => c.categorie === cat).reduce((a, b) => a + Number(b.montant), 0);
+      const tontine = sum("tontine");
+      const gastro = sum("gastro");
+      const ass = sum("assurance");
+      const assGoal = getRate("montant_assurance", 50000);
+      const assReste = Math.max(0, assGoal - ass);
+      const assPct = Math.min(100, Math.round((ass / assGoal) * 100));
+      const banque = sum("banque_epargne") + sum("caisse_scolaire");
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="p-4 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+            <p class="text-[11px] uppercase font-bold text-stone-500">Tontine versée</p>
+            <p class="text-lg font-bold text-stone-900 dark:text-white mt-1">${fmtFCFA(tontine)}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+            <p class="text-[11px] uppercase font-bold text-stone-500">Gastronomie</p>
+            <p class="text-lg font-bold text-stone-900 dark:text-white mt-1">${fmtFCFA(gastro)}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+            <p class="text-[11px] uppercase font-bold text-stone-500">Assurance (${assPct}%)</p>
+            <p class="text-lg font-bold text-stone-900 dark:text-white mt-1">${fmtFCFA(ass)}</p>
+            <div class="w-full h-1.5 rounded-full bg-stone-200 dark:bg-nightCard mt-1.5 overflow-hidden">
+              <div class="progress-fill h-full rounded-full ${assPct >= 100 ? "bg-emerald-500" : "bg-gold"}" style="width:${assPct}%"></div>
+            </div>
+            <p class="text-[11px] mt-1 ${assReste === 0 ? "text-emerald-600 font-semibold" : "text-amber-700 dark:text-gold"}">${assReste === 0 ? "Assurance soldée !" : "Reste : " + fmtFCFA(assReste)}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+            <p class="text-[11px] uppercase font-bold text-stone-500">Banque &amp; Scolaire</p>
+            <p class="text-lg font-bold text-stone-900 dark:text-white mt-1">${fmtFCFA(banque)}</p>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Historique personnel (${txs.length})</p>
+          ${txs.length === 0 ? `<p class="text-xs text-stone-500 italic py-2">Aucun versement enregistré pour le moment.</p>` : `
+            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              ${txs.map(t => `
+                <div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-ivory/70 dark:bg-night/70 border border-stoneLine/60 dark:border-nightLine">
+                  <div><span class="font-bold">${catLabel(t.categorie)}</span> <span class="text-stone-500">- ${fmtDate(t.date_paiement)} ${t.note ? "(" + escapeHtml(t.note) + ")" : ""}</span></div>
+                  <span class="font-bold text-forest dark:text-gold">${fmtFCFA(t.montant)}</span>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderBureauDirectory() {
+      const grid = document.getElementById("bureau-directory-grid");
+      const officers = getActiveMembers().filter(m => m.role_bureau && m.role_bureau.toLowerCase() !== "membre");
+      grid.innerHTML = officers.map(m => `
+        <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gold/15 text-goldDeep dark:text-gold">${escapeHtml(m.role_bureau)}</span>
+            <h4 class="mt-2.5 font-bold text-sm text-stone-900 dark:text-white">${escapeHtml(m.nom_complet)}</h4>
+            ${m.surnom ? `<p class="text-xs text-stone-500 mt-0.5">${escapeHtml(m.surnom)}</p>` : ""}
+          </div>
+          ${m.telephone ? `
+            <button onclick="copyText('${escapeHtml(m.telephone)}')" class="mt-3 w-full py-1.5 rounded-xl text-xs font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine hover:border-forest transition">
+              Copier : ${escapeHtml(m.telephone)}
+            </button>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderMatrix() {
+      const head = document.getElementById("matrix-head");
+      const body = document.getElementById("matrix-body");
+      const foot = document.getElementById("matrix-foot");
+      const members = getActiveMembers();
+      const seances = DB.seances;
+
+      head.innerHTML = `
+        <tr class="border-b border-stoneLine dark:border-nightLine text-[11px] uppercase text-stone-500">
+          <th class="py-3 px-2.5 sticky left-0 bg-white dark:bg-nightCard z-10 min-w-[160px]">Membre</th>
+          ${seances.map(s => `<th class="py-3 px-2 text-center min-w-[74px]"><div>#${s.numero}</div><div class="text-[10px] font-normal">${fmtDate(s.date_seance).slice(0,5)}</div></th>`).join("")}
+        </tr>
+      `;
+
+      body.innerHTML = members.map(m => `
+        <tr>
+          <td class="py-2.5 px-2.5 font-semibold text-stone-900 dark:text-white sticky left-0 bg-white dark:bg-nightCard z-10">${escapeHtml(m.surnom || m.nom_complet)}</td>
+          ${seances.map(s => {
+            const hasT = DB.cotisations.some(c => c.membre_id === m.id && c.seance_id === s.id && c.categorie === "tontine");
+            const hasG = DB.cotisations.some(c => c.membre_id === m.id && c.seance_id === s.id && c.categorie === "gastro");
+            let b = `<span class="inline-block px-2 py-0.5 rounded-md bg-stone-100 dark:bg-night text-stone-400">-</span>`;
+            if (hasT && hasG) b = `<span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold">T+G</span>`;
+            else if (hasT) b = `<span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 font-semibold">T</span>`;
+            else if (hasG) b = `<span class="inline-block px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 font-semibold">G</span>`;
+            return `<td class="py-2.5 px-2 text-center">${b}</td>`;
+          }).join("")}
+        </tr>
+      `).join("");
+
+      foot.innerHTML = `
+        <tr>
+          <td class="py-2.5 px-2.5 sticky left-0 bg-ivory dark:bg-night z-10">Total Tontine</td>
+          ${seances.map(s => {
+            const tot = DB.cotisations.filter(c => c.seance_id === s.id && c.categorie === "tontine").reduce((a, b) => a + Number(b.montant), 0);
+            return `<td class="py-2.5 px-2 text-center text-forest dark:text-emerald-400">${(tot / 1000)}k F</td>`;
+          }).join("")}
+        </tr>
+        <tr>
+          <td class="py-2.5 px-2.5 sticky left-0 bg-ivory dark:bg-night z-10">Total Gastro</td>
+          ${seances.map(s => {
+            const tot = DB.cotisations.filter(c => c.seance_id === s.id && c.categorie === "gastro").reduce((a, b) => a + Number(b.montant), 0);
+            return `<td class="py-2.5 px-2 text-center text-goldDeep dark:text-gold">${(tot / 1000)}k F</td>`;
+          }).join("")}
+        </tr>
+      `;
+    }
+
+    function renderAssuranceTable() {
+      const tbody = document.getElementById("assurance-tbody");
+      const goal = getRate("montant_assurance", 50000);
+      tbody.innerHTML = getActiveMembers().map(m => {
+        const paid = DB.cotisations.filter(c => c.membre_id === m.id && c.categorie === "assurance").reduce((a, b) => a + Number(b.montant), 0);
+        const reste = Math.max(0, goal - paid);
+        const pct = Math.min(100, Math.round((paid / goal) * 100));
+        let badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 dark:bg-night dark:text-stone-400">Non démarré</span>`;
+        if (paid >= goal) badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">À jour</span>`;
+        else if (paid > 0) badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">En cours</span>`;
+
+        return `
+          <tr>
+            <td class="py-3 px-3 font-semibold text-stone-900 dark:text-white">${escapeHtml(m.nom_complet)}</td>
+            <td class="py-3 px-3 font-bold text-forest dark:text-emerald-400">${fmtFCFA(paid)}</td>
+            <td class="py-3 px-3 ${reste === 0 ? "text-emerald-600" : "text-amber-700 dark:text-gold"}">${fmtFCFA(reste)}</td>
+            <td class="py-3 px-3">
+              <div class="flex justify-between text-[10px] mb-1"><span>${pct}%</span></div>
+              <div class="w-full h-2 rounded-full bg-stone-200 dark:bg-night overflow-hidden">
+                <div class="progress-fill h-full rounded-full ${pct >= 100 ? "bg-emerald-500" : "bg-gold"}" style="width:${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-3">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderBanqueTable() {
+      const tbody = document.getElementById("banque-tbody");
+      tbody.innerHTML = getActiveMembers().map(m => {
+        const sum = cat => DB.cotisations.filter(c => c.membre_id === m.id && c.categorie === cat).reduce((a, b) => a + Number(b.montant), 0);
+        const ep = sum("banque_epargne");
+        const sc = sum("caisse_scolaire");
+        const pret = Math.max(0, sum("banque_pret") - sum("banque_remboursement"));
+        return `
+          <tr>
+            <td class="py-2.5 px-2 font-semibold text-stone-900 dark:text-white">${escapeHtml(m.surnom || m.nom_complet)}</td>
+            <td class="py-2.5 px-2 font-bold text-forest dark:text-emerald-400">${fmtFCFA(ep)}</td>
+            <td class="py-2.5 px-2 font-bold text-sky-700 dark:text-sky-400">${fmtFCFA(sc)}</td>
+            <td class="py-2.5 px-2 ${pret > 0 ? "text-amber-700 dark:text-gold font-semibold" : "text-stone-400"}">${pret > 0 ? fmtFCFA(pret) : "Aucun"}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateBankSim() {
+      const amt = Number(document.getElementById("sim-amount").value);
+      const rate = Number(document.getElementById("sim-rate").value);
+      const months = Number(document.getElementById("sim-months").value);
+      const interest = Math.round(amt * (rate / 100) * months);
+      document.getElementById("sim-amount-lbl").textContent = fmtFCFA(amt);
+      document.getElementById("sim-rate-lbl").textContent = rate + "%";
+      document.getElementById("sim-months-lbl").textContent = months + " mois";
+      document.getElementById("sim-interest").textContent = "+ " + fmtFCFA(interest);
+      document.getElementById("sim-total").textContent = fmtFCFA(amt + interest);
+    }
+
+    function renderJournal() {
+      const q = (document.getElementById("journal-search")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("journal-cat")?.value || "";
+      const list = DB.cotisations.filter(c => {
+        const name = getMemberName(c.membre_id).toLowerCase();
+        if (cat && c.categorie !== cat) return false;
+        if (q && !name.includes(q) && !(c.note || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("journal-tbody");
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-stone-500">Aucune transaction enregistrée.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(c => `
+        <tr>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${fmtDate(c.date_paiement)}</td>
+          <td class="py-2.5 px-2.5 font-semibold text-stone-900 dark:text-white">${escapeHtml(getMemberName(c.membre_id))}</td>
+          <td class="py-2.5 px-2.5"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">${catLabel(c.categorie)}</span></td>
+          <td class="py-2.5 px-2.5 font-bold text-forest dark:text-emerald-400 whitespace-nowrap">${fmtFCFA(c.montant)}</td>
+          <td class="py-2.5 px-2.5 text-stone-500">${escapeHtml(c.note || "-")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportJournalCSV() {
+      const headers = ["Date", "Membre", "Categorie", "Montant (FCFA)", "Note"];
+      const rows = DB.cotisations.map(c => [
+        fmtDate(c.date_paiement),
+        `"${getMemberName(c.membre_id)}"`,
+        `"${catLabel(c.categorie)}"`,
+        c.montant,
+        `"${(c.note || "").replace(/"/g, '""')}"`
+      ].join(";"));
+      const csv = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Foh_Gantio_Cotisations_2027.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Fichier Excel (.csv) téléchargé !");
+    }
+
+    function renderRotation() {
+      const grid = document.getElementById("rotation-grid");
+      const adherentsCount = getActiveMembers().filter(m => m.est_adherent_tontine).length;
+      const expectedPot = adherentsCount * getRate("montant_tontine", 10000);
+
+      grid.innerHTML = DB.seances.map(s => {
+        const stMap = {
+          planifiee: { label: "Planifiée", cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
+          en_cours: { label: "En cours", cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300" },
+          cloturee: { label: "Clôturée", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" }
+        };
+        const st = stMap[s.statut] || stMap.planifiee;
+        const collected = DB.cotisations.filter(c => c.seance_id === s.id && c.categorie === "tontine").reduce((a, b) => a + Number(b.montant), 0);
+
+        return `
+          <div class="bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine rounded-2xl p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold text-goldDeep dark:text-gold">Séance #${s.numero} - ${fmtDate(s.date_seance)} à ${escapeHtml(s.heure || "15h00")}</p>
+                <h4 class="font-bold text-base text-stone-900 dark:text-white mt-0.5">${escapeHtml(s.hote_nom)}</h4>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${st.cls}">${st.label}</span>
+            </div>
+            <div class="mt-4 pt-3 border-t border-stoneLine/70 dark:border-nightLine flex items-center justify-between text-xs text-stone-500">
+              <span>Pot attendu : <strong class="text-stone-800 dark:text-stone-200">${fmtFCFA(expectedPot)}</strong></span>
+              <span>Encaissé : <strong class="text-forest dark:text-emerald-400">${fmtFCFA(collected)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 6. RAPPORTS DE SEANCE (ARCHIVE PUBLIQUE)
+    // =========================================================================
+    function renderReportsList() {
+      const published = DB.rapports.filter(r => r.statut === "publie");
+      document.getElementById("sidebar-reports-count").textContent = published.length;
+      const grid = document.getElementById("reports-cards-grid");
+
+      if (published.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-stone-500 bg-white dark:bg-nightCard rounded-2xl border border-stoneLine dark:border-nightLine">Aucun rapport publié pour le moment.</div>`;
+        return;
+      }
+
+      grid.innerHTML = published.map(r => {
+        const inters = DB.interventions.filter(i => i.rapport_id === r.id);
+        const audioCount = inters.filter(i => i.audio_url).length + (r.mot_de_fin_audio_url ? 1 : 0);
+        return `
+          <div onclick="openReportDetail('${r.id}')" class="cursor-pointer bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine hover:border-forest dark:hover:border-gold rounded-2xl p-5 shadow-sm transition space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xs font-bold text-goldDeep dark:text-gold">${fmtDate(r.date_rapport)}</span>
+              ${audioCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">${audioCount} audio(s)</span>` : ""}
+            </div>
+            <h4 class="font-heritage text-lg font-bold text-forest dark:text-white leading-snug">${escapeHtml(r.titre)}</h4>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Hôte : ${escapeHtml(r.hote_nom || "-")}</p>
+            <div class="pt-3 border-t border-stoneLine/70 dark:border-nightLine flex items-center justify-between text-xs text-stone-500">
+              <span>${(r.presents_noms || []).length} présent(s) - ${inters.length} prise(s) de parole</span>
+              <span class="font-semibold text-forest dark:text-gold">Lire le rapport -&gt;</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openReportDetail(rapportId) {
+      const r = DB.rapports.find(x => x.id === rapportId);
+      if (!r) return;
+      const inters = DB.interventions.filter(i => i.rapport_id === r.id);
+      const b = r.bilan_financier || {};
+      const total = Number(b.tontine || 0) + Number(b.gastro || 0) + Number(b.assurance || 0) + Number(b.banque || 0);
+
+      document.getElementById("reports-list-view").classList.add("hidden");
+      document.getElementById("report-detail-view").classList.remove("hidden");
+
+      document.getElementById("report-detail-content").innerHTML = `
+        <div class="pb-5 border-b border-stoneLine dark:border-nightLine">
+          <p class="text-xs font-bold uppercase tracking-wider text-goldDeep dark:text-gold">Famille Foh Gantio de Douala - Compte Rendu Officiel</p>
+          <h2 class="font-heritage text-2xl sm:text-3xl font-bold text-forest dark:text-white mt-1">${escapeHtml(r.titre)}</h2>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1.5">Date : <strong>${fmtDate(r.date_rapport)}</strong> - Hôte : <strong>${escapeHtml(r.hote_nom || "-")}</strong></p>
+        </div>
+
+        <!-- Présents -->
+        <div class="print-break-avoid">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Membres présents (${(r.presents_noms || []).length})</h4>
+          <div class="flex flex-wrap gap-1.5">
+            ${(r.presents_noms || []).map(n => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">${escapeHtml(n)}</span>`).join("") || `<span class="text-xs text-stone-500">Non renseigné</span>`}
+          </div>
+        </div>
+
+        <!-- Bilan financier -->
+        <div class="print-break-avoid p-4 rounded-2xl bg-ivory dark:bg-night border border-stoneLine dark:border-nightLine">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-forest dark:text-gold mb-3">Bilan financier de la séance</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div><span class="text-stone-500 block">Tontine</span><strong>${fmtFCFA(b.tontine || 0)}</strong></div>
+            <div><span class="text-stone-500 block">Gastronomie</span><strong>${fmtFCFA(b.gastro || 0)}</strong></div>
+            <div><span class="text-stone-500 block">Assurance</span><strong>${fmtFCFA(b.assurance || 0)}</strong></div>
+            <div><span class="text-stone-500 block">Banque / Scolaire</span><strong>${fmtFCFA(b.banque || 0)}</strong></div>
+            <div><span class="text-stone-500 block">Total encaissé</span><strong class="text-forest dark:text-gold">${fmtFCFA(total)}</strong></div>
+          </div>
+          ${b.note ? `<p class="text-[11px] text-stone-500 mt-2 italic">${escapeHtml(b.note)}</p>` : ""}
+        </div>
+
+        <!-- Ordre du jour -->
+        ${r.ordre_du_jour ? `
+          <div class="print-break-avoid">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Ordre du jour</h4>
+            <p class="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed">${escapeHtml(r.ordre_du_jour)}</p>
+          </div>
+        ` : ""}
+
+        <!-- Prises de parole par membre -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Prises de parole par membre (${inters.length})</h4>
+          ${inters.length === 0 ? `<p class="text-xs text-stone-500 italic">Aucune prise de parole enregistrée.</p>` : inters.map(i => `
+            <div class="print-break-avoid p-4 rounded-2xl bg-ivory/70 dark:bg-night/70 border border-stoneLine dark:border-nightLine space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-full bg-forest text-gold font-bold text-xs flex items-center justify-center shrink-0">${getInitials(i.membre_nom)}</span>
+                  <span class="font-bold text-sm text-stone-900 dark:text-white">${escapeHtml(i.membre_nom)}</span>
+                </div>
+                ${i.duree_secondes > 0 ? `<span class="text-[11px] text-stone-500 font-mono">${formatDuration(i.duree_secondes)}</span>` : ""}
+              </div>
+              ${i.transcription ? `<p class="text-xs sm:text-sm text-stone-700 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(i.transcription)}</p>` : ""}
+              ${i.audio_url ? `
+                <div class="no-print pt-1">
+                  <audio controls preload="none" src="${escapeHtml(i.audio_url)}" class="w-full max-w-md"></audio>
+                </div>
+              ` : ""}
+            </div>
+          `).join("")}
+        </div>
+
+        <!-- Résolutions -->
+        ${r.resolutions ? `
+          <div class="print-break-avoid p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/40">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-forest dark:text-emerald-400 mb-1.5">Résolutions retenues</h4>
+            <p class="text-xs sm:text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(r.resolutions)}</p>
+          </div>
+        ` : ""}
+
+        <!-- Mot de fin -->
+        ${(r.mot_de_fin || r.mot_de_fin_audio_url) ? `
+          <div class="print-break-avoid p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/40 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-goldDeep dark:text-gold">Mot de fin</h4>
+            ${r.mot_de_fin ? `<p class="font-heritage italic text-sm text-stone-800 dark:text-stone-200 whitespace-pre-line">${escapeHtml(r.mot_de_fin)}</p>` : ""}
+            ${r.mot_de_fin_audio_url ? `<div class="no-print pt-1"><audio controls preload="none" src="${escapeHtml(r.mot_de_fin_audio_url)}" class="w-full max-w-md"></audio></div>` : ""}
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function closeReportDetail() {
+      document.getElementById("report-detail-view").classList.add("hidden");
+      document.getElementById("reports-list-view").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 7. ESPACE BUREAU: PIN & SEANCE EN DIRECT
+    // =========================================================================
+    function unlockBureau(e) {
+      e.preventDefault();
+      const val = document.getElementById("bureau-pin-input").value.trim();
+      const expected = String(DB.parametres.pin_bureau || "2027").trim();
+      const err = document.getElementById("bureau-pin-err");
+      if (val === expected) {
+        UI.bureauUnlocked = true;
+        err.classList.add("hidden");
+        document.getElementById("bureau-lock-screen").classList.add("hidden");
+        document.getElementById("bureau-workspace").classList.remove("hidden");
+        document.getElementById("sidebar-pin-badge").textContent = "Actif";
+        document.getElementById("bureau-pin-input").value = "";
+        switchBureauSubtab(UI.bureauSub);
+        loadLiveSession();
+        showToast("Espace Bureau déverrouillé !");
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    function lockBureau() {
+      UI.bureauUnlocked = false;
+      document.getElementById("bureau-workspace").classList.add("hidden");
+      document.getElementById("bureau-lock-screen").classList.remove("hidden");
+      document.getElementById("sidebar-pin-badge").textContent = "PIN";
+      showToast("Espace Bureau verrouillé.");
+    }
+
+    async function loadLiveSession() {
+      const sel = document.getElementById("live-session-select");
+      if (!sel || !sel.value) return;
+      UI.currentLiveSeanceId = sel.value;
+      const seance = DB.seances.find(s => s.id === UI.currentLiveSeanceId);
+      if (!seance) return;
+
+      // Find or create draft report for this session
+      let draft = DB.rapports.find(r => r.seance_id === seance.id);
+      if (!draft) {
+        draft = {
+          id: "r-" + Date.now(),
+          seance_id: seance.id,
+          titre: `Séance #${seance.numero} - Chez ${seance.hote_nom}`,
+          date_rapport: seance.date_seance,
+          hote_nom: seance.hote_nom,
+          ordre_du_jour: "1. Présence | 2. Cotisations | 3. Prises de parole | 4. Résolutions & Mot de fin",
+          resolutions: "",
+          mot_de_fin: "",
+          mot_de_fin_audio_url: null,
+          presents_noms: [],
+          bilan_financier: {},
+          statut: "brouillon"
+        };
+        if (isLiveSupabase) {
+          const { data, error } = await sbClient.from("rapports").insert({
+            seance_id: draft.seance_id,
+            titre: draft.titre,
+            date_rapport: draft.date_rapport,
+            hote_nom: draft.hote_nom,
+            ordre_du_jour: draft.ordre_du_jour,
+            statut: "brouillon"
+          }).select().single();
+          if (!error && data) {
+            draft = data;
+            DB.rapports.unshift(draft);
+          }
+        } else {
+          DB.rapports.unshift(draft);
+          saveDemoDB();
+        }
+      }
+
+      UI.currentDraftRapportId = draft.id;
+      document.getElementById("live-ordre-jour").value = draft.ordre_du_jour || "";
+      document.getElementById("live-resolutions").value = draft.resolutions || "";
+      document.getElementById("live-mot-fin").value = draft.mot_de_fin || "";
+
+      const mfWrap = document.getElementById("motfin-audio-wrap");
+      const mfPlayer = document.getElementById("motfin-audio-player");
+      if (draft.mot_de_fin_audio_url) {
+        mfPlayer.src = draft.mot_de_fin_audio_url;
+        mfWrap.classList.remove("hidden");
+      } else {
+        mfWrap.classList.add("hidden");
+      }
+
+      renderLivePointage();
+      renderStudioMembers();
+      renderLiveInterventions();
+    }
+
+    async function createExtraSession() {
+      const today = new Date().toISOString().slice(0, 10);
+      const nextNum = DB.seances.reduce((m, s) => Math.max(m, Number(s.numero || 0)), 0) + 1;
+      const newS = {
+        id: "s-" + Date.now(),
+        numero: nextNum,
+        date_seance: today,
+        heure: "15h00",
+        hote_id: null,
+        hote_nom: "Séance Extraordinaire",
+        lieu: "Douala",
+        statut: "en_cours"
+      };
+      if (isLiveSupabase) {
+        const { data, error } = await sbClient.from("seances").insert({
+          numero: newS.numero,
+          date_seance: newS.date_seance,
+          heure: newS.heure,
+          hote_nom: newS.hote_nom,
+          lieu: newS.lieu,
+          statut: newS.statut
+        }).select().single();
+        if (error) return showToast("Erreur création séance : " + error.message, "error");
+        DB.seances.push(data);
+        UI.currentLiveSeanceId = data.id;
+      } else {
+        DB.seances.push(newS);
+        UI.currentLiveSeanceId = newS.id;
+        saveDemoDB();
+      }
+      renderAll();
+      showToast("Séance extraordinaire créée !");
+    }
+
+    function renderLivePointage() {
+      const sid = UI.currentLiveSeanceId;
+      const actives = getActiveMembers();
+      const tRate = getRate("montant_tontine", 10000);
+      const gRate = getRate("montant_gastro", 3000);
+
+      const presCount = actives.filter(m => DB.presences.some(p => p.seance_id === sid && p.membre_id === m.id && p.present)).length;
+      const tontineTot = DB.cotisations.filter(c => c.seance_id === sid && c.categorie === "tontine").reduce((a, b) => a + Number(b.montant), 0);
+      const gastroTot = DB.cotisations.filter(c => c.seance_id === sid && c.categorie === "gastro").reduce((a, b) => a + Number(b.montant), 0);
+
+      document.getElementById("live-session-totals").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-ivory dark:bg-night"><span class="text-stone-500 block">Présents</span><strong>${presCount} / ${actives.length}</strong></div>
+        <div class="p-2.5 rounded-xl bg-ivory dark:bg-night"><span class="text-stone-500 block">Tontine séance</span><strong class="text-forest dark:text-emerald-400">${fmtFCFA(tontineTot)}</strong></div>
+        <div class="p-2.5 rounded-xl bg-ivory dark:bg-night"><span class="text-stone-500 block">Gastronomie</span><strong class="text-goldDeep dark:text-gold">${fmtFCFA(gastroTot)}</strong></div>
+        <div class="p-2.5 rounded-xl bg-ivory dark:bg-night"><span class="text-stone-500 block">Total séance</span><strong>${fmtFCFA(tontineTot + gastroTot)}</strong></div>
+      `;
+
+      document.getElementById("live-pointage-grid").innerHTML = actives.map(m => {
+        const isPres = DB.presences.some(p => p.seance_id === sid && p.membre_id === m.id && p.present);
+        const hasT = DB.cotisations.some(c => c.seance_id === sid && c.membre_id === m.id && c.categorie === "tontine");
+        const hasG = DB.cotisations.some(c => c.seance_id === sid && c.membre_id === m.id && c.categorie === "gastro");
+
+        return `
+          <div class="p-3 rounded-xl bg-ivory/70 dark:bg-night/70 border border-stoneLine dark:border-nightLine flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-xs font-bold text-stone-900 dark:text-white">${escapeHtml(m.surnom || m.nom_complet)}</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="togglePresence('${m.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${isPres ? "bg-sky-600 text-white" : "bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine text-stone-600 dark:text-stone-300"}">
+                ${isPres ? "✓ Présent" : "Présent"}
+              </button>
+              <button onclick="toggleSessionCot('${m.id}', 'tontine', ${tRate})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${hasT ? "bg-forest text-white" : "bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine text-stone-600 dark:text-stone-300"}">
+                ${hasT ? "✓ Tontine 10k" : "Tontine 10k"}
+              </button>
+              <button onclick="toggleSessionCot('${m.id}', 'gastro', ${gRate})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${hasG ? "bg-goldDeep text-white" : "bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine text-stone-600 dark:text-stone-300"}">
+                ${hasG ? "✓ Gastro 3k" : "Gastro 3k"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function togglePresence(memberId) {
+      const sid = UI.currentLiveSeanceId;
+      const existing = DB.presences.find(p => p.seance_id === sid && p.membre_id === memberId);
+      const nextVal = existing ? !existing.present : true;
+
+      if (isLiveSupabase) {
+        const { data, error } = await sbClient.from("presences").upsert(
+          { seance_id: sid, membre_id: memberId, present: nextVal },
+          { onConflict: "seance_id,membre_id" }
+        ).select().single();
+        if (error) return showToast("Erreur présence : " + error.message, "error");
+        if (existing) existing.present = nextVal;
+        else DB.presences.push(data);
+      } else {
+        if (existing) existing.present = nextVal;
+        else DB.presences.push({ id: "p-" + Date.now(), seance_id: sid, membre_id: memberId, present: nextVal });
+        saveDemoDB();
+      }
+      renderLivePointage();
+    }
+
+    async function toggleSessionCot(memberId, category, amount) {
+      const sid = UI.currentLiveSeanceId;
+      const seance = DB.seances.find(s => s.id === sid);
+      const idx = DB.cotisations.findIndex(c => c.seance_id === sid && c.membre_id === memberId && c.categorie === category);
+
+      if (idx > -1) {
+        const item = DB.cotisations[idx];
+        if (isLiveSupabase) {
+          const { error } = await sbClient.from("cotisations").delete().eq("id", item.id);
+          if (error) return showToast("Erreur suppression : " + error.message, "error");
+        }
+        DB.cotisations.splice(idx, 1);
+      } else {
+        const payload = {
+          membre_id: memberId,
+          seance_id: sid,
+          categorie: category,
+          montant: amount,
+          date_paiement: seance ? seance.date_seance : new Date().toISOString().slice(0, 10),
+          note: "Séance #" + (seance ? seance.numero : "")
+        };
+        if (isLiveSupabase) {
+          const { data, error } = await sbClient.from("cotisations").insert(payload).select().single();
+          if (error) return showToast("Erreur enregistrement : " + error.message, "error");
+          DB.cotisations.unshift(data);
+        } else {
+          DB.cotisations.unshift({ id: "c-" + Date.now() + Math.random(), ...payload });
+        }
+      }
+      saveDemoDB();
+      renderKPIs();
+      renderMatrix();
+      renderLivePointage();
+      renderJournal();
+      renderBureauRecentTx();
+    }
+
+    // =========================================================================
+    // 8. STUDIO VOCAL PAR MEMBRE (MediaRecorder + SpeechRecognition)
+    // =========================================================================
+    function renderStudioMembers() {
+      const grid = document.getElementById("studio-members-grid");
+      const actives = getActiveMembers();
+      if (!UI.selectedSpeakerId && actives.length > 0) UI.selectedSpeakerId = actives[0].id;
+
+      grid.innerHTML = actives.map(m => {
+        const sel = m.id === UI.selectedSpeakerId;
+        return `
+          <button onclick="selectSpeaker('${m.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold transition border ${sel ? "bg-forest text-white border-forest dark:bg-gold dark:text-night dark:border-gold shadow-sm" : "bg-ivory dark:bg-night text-stone-700 dark:text-stone-300 border-stoneLine dark:border-nightLine hover:border-forest"}">
+            ${escapeHtml(m.surnom || m.nom_complet)}
+          </button>
+        `;
+      }).join("");
+
+      const activeM = actives.find(m => m.id === UI.selectedSpeakerId);
+      document.getElementById("studio-active-speaker").textContent = activeM ? `${activeM.surnom || activeM.nom_complet} (${activeM.nom_complet})` : "Sélectionnez un membre";
+    }
+
+    function selectSpeaker(memberId) {
+      if (isRecordingSpeaker) return showToast("Arrêtez d'abord l'enregistrement en cours.", "info");
+      UI.selectedSpeakerId = memberId;
+      renderStudioMembers();
+    }
+
+    function getBestAudioMime() {
+      const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      for (const t of types) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) {
+          return { mime: t, ext: t.includes("mp4") ? "mp4" : "webm" };
+        }
+      }
+      return { mime: "", ext: "webm" };
+    }
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    async function toggleSpeakerRecording() {
+      if (isRecordingSpeaker) {
+        stopSpeakerRecording();
+      } else {
+        await startSpeakerRecording();
+      }
+    }
+
+    async function startSpeakerRecording() {
+      if (!UI.selectedSpeakerId) return showToast("Sélectionnez d'abord un membre.", "error");
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const { mime, ext } = getBestAudioMime();
+        recordedExt = ext;
+        audioChunks = [];
+        recordedBlob = null;
+        recordedDuration = 0;
+
+        mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(audioChunks, { type: mime || "audio/webm" });
+          const url = URL.createObjectURL(recordedBlob);
+          document.getElementById("studio-audio-preview").src = url;
+          document.getElementById("studio-preview-box").classList.remove("hidden");
+          document.getElementById("studio-preview-box").classList.add("flex");
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        isRecordingSpeaker = true;
+
+        // Volume meter
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaStreamSource(stream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          const dataArr = new Uint8Array(analyser.frequencyBinCount);
+          const tickVol = () => {
+            if (!isRecordingSpeaker) return;
+            analyser.getByteFrequencyData(dataArr);
+            const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+            document.getElementById("studio-volume-bar").style.width = Math.min(100, Math.round(avg * 1.4)) + "%";
+            volumeAnimId = requestAnimationFrame(tickVol);
+          };
+          tickVol();
+        } catch (e) {}
+
+        // Timer
+        document.getElementById("studio-timer").textContent = "00:00";
+        recTimerInterval = setInterval(() => {
+          recordedDuration++;
+          document.getElementById("studio-timer").textContent = formatDuration(recordedDuration);
+        }, 1000);
+
+        // Speech Recognition (fr-FR)
+        startFrenchDictation("studio-transcript", () => isRecordingSpeaker);
+
+        // Button UI
+        const btn = document.getElementById("studio-rec-btn");
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-sm bg-white"></span>Arrêter l'enregistrement`;
+        btn.classList.add("rec-pulse");
+        document.getElementById("studio-rec-status").textContent = "Enregistrement en cours...";
+      } catch (err) {
+        showToast("Accès au microphone refusé ou indisponible.", "error");
+      }
+    }
+
+    function stopSpeakerRecording() {
+      isRecordingSpeaker = false;
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      if (recTimerInterval) clearInterval(recTimerInterval);
+      if (volumeAnimId) cancelAnimationFrame(volumeAnimId);
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      stopFrenchDictation();
+
+      document.getElementById("studio-volume-bar").style.width = "0%";
+      const btn = document.getElementById("studio-rec-btn");
+      btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-white"></span>Démarrer l'enregistrement vocal`;
+      btn.classList.remove("rec-pulse");
+      document.getElementById("studio-rec-status").textContent = "Audio capturé. Vérifiez le texte puis enregistrez.";
+    }
+
+    function startFrenchDictation(textareaId, keepAliveFn) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const hint = document.getElementById("studio-speech-hint");
+      if (!SR) {
+        if (hint) hint.textContent = "Audio actif (dictée auto non supportée sur ce navigateur)";
+        return;
+      }
+      if (hint) hint.textContent = "Dictée française (fr-FR) active";
+      const ta = document.getElementById(textareaId);
+      let baseText = ta.value ? ta.value.trim() + " " : "";
+
+      speechRec = new SR();
+      speechRec.lang = "fr-FR";
+      speechRec.continuous = true;
+      speechRec.interimResults = true;
+      speechRec.onresult = event => {
+        let finalStr = "";
+        let interimStr = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalStr += t + " ";
+          else interimStr += t;
+        }
+        if (finalStr) baseText += finalStr;
+        ta.value = (baseText + interimStr).trim();
+      };
+      speechRec.onend = () => {
+        if (keepAliveFn()) {
+          try { speechRec.start(); } catch (e) {}
+        }
+      };
+      try { speechRec.start(); } catch (e) {}
+    }
+
+    function stopFrenchDictation() {
+      if (speechRec) {
+        try { speechRec.onend = null; speechRec.stop(); } catch (e) {}
+        speechRec = null;
+      }
+    }
+
+    function resetSpeakerClip() {
+      recordedBlob = null;
+      recordedDuration = 0;
+      document.getElementById("studio-timer").textContent = "00:00";
+      document.getElementById("studio-preview-box").classList.add("hidden");
+      document.getElementById("studio-audio-preview").src = "";
+      document.getElementById("studio-rec-status").textContent = "Prêt à enregistrer";
+    }
+
+    async function uploadAudioToStorage(blob, ext, rapportId, label) {
+      if (!blob) return null;
+      if (!isLiveSupabase) {
+        return URL.createObjectURL(blob);
+      }
+      const safeName = String(label || "audio").toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 24);
+      const path = `rapport_${rapportId}/${Date.now()}_${safeName}.${ext}`;
+      const { error } = await sbClient.storage.from("audios_reunions").upload(path, blob, {
+        contentType: blob.type || "audio/webm",
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sbClient.storage.from("audios_reunions").getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function saveInterventionToReport() {
+      if (isRecordingSpeaker) stopSpeakerRecording();
+      const rapportId = UI.currentDraftRapportId;
+      const member = DB.membres.find(m => m.id === UI.selectedSpeakerId);
+      const text = document.getElementById("studio-transcript").value.trim();
+
+      if (!rapportId || !member) return showToast("Sélectionnez un membre et une séance.", "error");
+      if (!text && !recordedBlob) return showToast("Enregistrez un audio ou saisissez un texte avant de valider.", "error");
+
+      showLoader("Enregistrement de la prise de parole...");
+      try {
+        const audioUrl = await uploadAudioToStorage(recordedBlob, recordedExt, rapportId, member.surnom || member.nom_complet);
+        const existingCount = DB.interventions.filter(i => i.rapport_id === rapportId).length;
+        const payload = {
+          rapport_id: rapportId,
+          membre_id: member.id,
+          membre_nom: member.surnom || member.nom_complet,
+          transcription: text,
+          audio_url: audioUrl,
+          duree_secondes: recordedDuration,
+          ordre: existingCount + 1
+        };
+
+        if (isLiveSupabase) {
+          const { data, error } = await sbClient.from("interventions").insert(payload).select().single();
+          if (error) throw error;
+          DB.interventions.push(data);
+        } else {
+          DB.interventions.push({ id: "i-" + Date.now(), ...payload });
+          saveDemoDB();
+        }
+
+        document.getElementById("studio-transcript").value = "";
+        resetSpeakerClip();
+        renderLiveInterventions();
+        showToast(`Prise de parole de ${payload.membre_nom} ajoutée au rapport !`);
+      } catch (err) {
+        showToast("Erreur upload/sauvegarde : " + (err.message || err), "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function renderLiveInterventions() {
+      const box = document.getElementById("live-interventions-list");
+      const list = DB.interventions.filter(i => i.rapport_id === UI.currentDraftRapportId);
+      if (list.length === 0) {
+        box.innerHTML = `<p class="text-xs text-stone-500 italic">Aucune intervention enregistrée pour cette séance.</p>`;
+        return;
+      }
+      box.innerHTML = list.map(i => `
+        <div class="p-3.5 rounded-xl bg-ivory/70 dark:bg-night/70 border border-stoneLine dark:border-nightLine space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-forest dark:text-gold">${escapeHtml(i.membre_nom)} ${i.duree_secondes ? "(" + formatDuration(i.duree_secondes) + ")" : ""}</span>
+            <button onclick="deleteIntervention('${i.id}')" class="text-[11px] font-semibold text-rose-600 hover:underline">Supprimer</button>
+          </div>
+          ${i.transcription ? `<p class="text-xs text-stone-700 dark:text-stone-200 whitespace-pre-line">${escapeHtml(i.transcription)}</p>` : ""}
+          ${i.audio_url ? `<audio controls preload="none" src="${escapeHtml(i.audio_url)}" class="w-full max-w-sm"></audio>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function deleteIntervention(id) {
+      if (isLiveSupabase) {
+        const { error } = await sbClient.from("interventions").delete().eq("id", id);
+        if (error) return showToast("Erreur suppression : " + error.message, "error");
+      }
+      DB.interventions = DB.interventions.filter(i => i.id !== id);
+      saveDemoDB();
+      renderLiveInterventions();
+      showToast("Intervention supprimée.");
+    }
+
+    // Dedicated Mot de Fin Audio Recorder
+    async function toggleMotFinRecording() {
+      const btn = document.getElementById("motfin-rec-btn");
+      if (isRecordingMotFin) {
+        isRecordingMotFin = false;
+        if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        stopFrenchDictation();
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-white"></span>Enregistrer l'audio du Mot de fin`;
+        btn.classList.remove("rec-pulse");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const { mime, ext } = getBestAudioMime();
+        motFinExt = ext;
+        const chunks = [];
+        mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          motFinBlob = new Blob(chunks, { type: mime || "audio/webm" });
+          stream.getTracks().forEach(t => t.stop());
+          showLoader("Sauvegarde audio du Mot de fin...");
+          try {
+            const url = await uploadAudioToStorage(motFinBlob, motFinExt, UI.currentDraftRapportId, "mot_de_fin");
+            const draft = DB.rapports.find(r => r.id === UI.currentDraftRapportId);
+            if (draft) {
+              draft.mot_de_fin_audio_url = url;
+              if (isLiveSupabase) await sbClient.from("rapports").update({ mot_de_fin_audio_url: url }).eq("id", draft.id);
+              else saveDemoDB();
+            }
+            document.getElementById("motfin-audio-player").src = url;
+            document.getElementById("motfin-audio-wrap").classList.remove("hidden");
+            showToast("Audio du Mot de fin enregistré !");
+          } catch (e) {
+            showToast("Erreur upload Mot de fin : " + e.message, "error");
+          } finally {
+            hideLoader();
+          }
+        };
+        mediaRecorder.start();
+        isRecordingMotFin = true;
+        startFrenchDictation("live-mot-fin", () => isRecordingMotFin);
+        btn.innerHTML = `<span class="w-2 h-2 rounded-sm bg-white"></span>Arrêter le Mot de fin`;
+        btn.classList.add("rec-pulse");
+      } catch (e) {
+        showToast("Microphone indisponible.", "error");
+      }
+    }
+
+    function computeSessionSummary(seanceId) {
+      const actives = getActiveMembers();
+      const presents = actives.filter(m => DB.presences.some(p => p.seance_id === seanceId && p.membre_id === m.id && p.present)).map(m => m.nom_complet);
+      const seance = DB.seances.find(s => s.id === seanceId);
+      const dayCots = DB.cotisations.filter(c => c.seance_id === seanceId || (seance && c.date_paiement === seance.date_seance && !c.seance_id));
+      const sum = cat => dayCots.filter(c => c.categorie === cat).reduce((a, b) => a + Number(b.montant), 0);
+      return {
+        presents_noms: presents,
+        bilan_financier: {
+          tontine: sum("tontine"),
+          gastro: sum("gastro"),
+          assurance: sum("assurance"),
+          banque: sum("banque_epargne") + sum("caisse_scolaire")
+        }
+      };
+    }
+
+    async function saveDraftReport(silent = false) {
+      const draft = DB.rapports.find(r => r.id === UI.currentDraftRapportId);
+      if (!draft) return;
+      const summary = computeSessionSummary(UI.currentLiveSeanceId);
+      draft.ordre_du_jour = document.getElementById("live-ordre-jour").value.trim();
+      draft.resolutions = document.getElementById("live-resolutions").value.trim();
+      draft.mot_de_fin = document.getElementById("live-mot-fin").value.trim();
+      draft.presents_noms = summary.presents_noms;
+      draft.bilan_financier = summary.bilan_financier;
+
+      if (isLiveSupabase) {
+        const { error } = await sbClient.from("rapports").update({
+          ordre_du_jour: draft.ordre_du_jour,
+          resolutions: draft.resolutions,
+          mot_de_fin: draft.mot_de_fin,
+          presents_noms: draft.presents_noms,
+          bilan_financier: draft.bilan_financier
+        }).eq("id", draft.id);
+        if (error) return showToast("Erreur sauvegarde brouillon : " + error.message, "error");
+      } else {
+        saveDemoDB();
+      }
+      if (!silent) showToast("Brouillon du rapport sauvegardé !");
+    }
+
+    function confirmPublishReport() {
+      const draft = DB.rapports.find(r => r.id === UI.currentDraftRapportId);
+      if (!draft) return;
+      const summary = computeSessionSummary(UI.currentLiveSeanceId);
+      const inters = DB.interventions.filter(i => i.rapport_id === draft.id);
+      const audios = inters.filter(i => i.audio_url).length + (draft.mot_de_fin_audio_url ? 1 : 0);
+      const b = summary.bilan_financier;
+      const tot = b.tontine + b.gastro + b.assurance + b.banque;
+
+      openConfirm(
+        "Clôturer la séance et publier le rapport ?",
+        `Séance : ${draft.titre}\n- Présents : ${summary.presents_noms.length}\n- Total encaissé : ${fmtFCFA(tot)}\n- Prises de parole : ${inters.length} (${audios} audio(s))\n\nLe rapport sera immédiatement visible par toute la famille et envoyé sur Telegram.`,
+        publishCurrentReport,
+        "Publier & Envoyer sur Telegram"
+      );
+    }
+
+    async function publishCurrentReport() {
+      showLoader("Publication du rapport et envoi Telegram...");
+      try {
+        await saveDraftReport(true);
+        const draft = DB.rapports.find(r => r.id === UI.currentDraftRapportId);
+        const seance = DB.seances.find(s => s.id === UI.currentLiveSeanceId);
+        const nowIso = new Date().toISOString();
+
+        draft.statut = "publie";
+        draft.publie_le = nowIso;
+        if (seance) seance.statut = "cloturee";
+
+        if (isLiveSupabase) {
+          const { error: rErr } = await sbClient.from("rapports").update({ statut: "publie", publie_le: nowIso }).eq("id", draft.id);
+          if (rErr) throw rErr;
+          if (seance) await sbClient.from("seances").update({ statut: "cloturee" }).eq("id", seance.id);
+        } else {
+          saveDemoDB();
+        }
+
+        // Send to Telegram via Google Apps Script
+        const inters = DB.interventions.filter(i => i.rapport_id === draft.id);
+        const nbAudios = inters.filter(i => i.audio_url).length + (draft.mot_de_fin_audio_url ? 1 : 0);
+        await callTelegramRelay({
+          action: "publish_report",
+          rapport: {
+            titre: draft.titre,
+            date_rapport: fmtDate(draft.date_rapport),
+            hote_nom: draft.hote_nom,
+            nb_presents: (draft.presents_noms || []).length,
+            nb_audios: nbAudios,
+            bilan_financier: draft.bilan_financier,
+            resolutions: draft.resolutions,
+            mot_de_fin: draft.mot_de_fin
+          }
+        }, true);
+
+        renderAll();
+        switchTab("rapports");
+        openReportDetail(draft.id);
+        showToast("Rapport publié avec succès !");
+      } catch (err) {
+        showToast("Erreur publication : " + (err.message || err), "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 9. BUREAU B: COTISATIONS & TRANCHES
+    // =========================================================================
+    function updateSaisieAssHint() {
+      const mid = document.getElementById("saisie-member")?.value;
+      const el = document.getElementById("saisie-ass-hint");
+      if (!mid || !el) return;
+      const goal = getRate("montant_assurance", 50000);
+      const paid = DB.cotisations.filter(c => c.membre_id === mid && c.categorie === "assurance").reduce((a, b) => a + Number(b.montant), 0);
+      const reste = Math.max(0, goal - paid);
+      el.textContent = reste === 0 ? "Assurance déjà soldée (50 000 F)." : `Reste Assurance : ${fmtFCFA(reste)}`;
+    }
+
+    function quickAddSaisie(val) {
+      const inp = document.getElementById("saisie-amount");
+      inp.value = Number(inp.value || 0) + val;
+    }
+
+    function solderAssuranceSaisie() {
+      const mid = document.getElementById("saisie-member").value;
+      const goal = getRate("montant_assurance", 50000);
+      const paid = DB.cotisations.filter(c => c.membre_id === mid && c.categorie === "assurance").reduce((a, b) => a + Number(b.montant), 0);
+      const reste = Math.max(0, goal - paid);
+      document.getElementById("saisie-cat").value = "assurance";
+      document.getElementById("saisie-amount").value = reste;
+    }
+
+    async function submitCotisationForm(e) {
+      e.preventDefault();
+      const payload = {
+        membre_id: document.getElementById("saisie-member").value,
+        seance_id: document.getElementById("saisie-seance").value || null,
+        categorie: document.getElementById("saisie-cat").value,
+        montant: Number(document.getElementById("saisie-amount").value),
+        date_paiement: document.getElementById("saisie-date").value || new Date().toISOString().slice(0, 10),
+        note: document.getElementById("saisie-note").value.trim()
+      };
+      if (payload.montant <= 0) return showToast("Montant invalide.", "error");
+
+      showLoader("Enregistrement...");
+      try {
+        if (isLiveSupabase) {
+          const { data, error } = await sbClient.from("cotisations").insert(payload).select().single();
+          if (error) throw error;
+          DB.cotisations.unshift(data);
+        } else {
+          DB.cotisations.unshift({ id: "c-" + Date.now(), ...payload });
+          saveDemoDB();
+        }
+        document.getElementById("saisie-note").value = "";
+        renderAll();
+        showToast("Versement enregistré !");
+      } catch (err) {
+        showToast("Erreur : " + err.message, "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function renderBureauRecentTx() {
+      const tbody = document.getElementById("bureau-recent-tx");
+      if (!tbody) return;
+      const list = DB.cotisations.slice(0, 30);
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-stone-500">Aucune transaction.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(c => `
+        <tr>
+          <td class="py-2 px-2.5">${fmtDate(c.date_paiement)}</td>
+          <td class="py-2 px-2.5 font-semibold">${escapeHtml(getMemberName(c.membre_id))}</td>
+          <td class="py-2 px-2.5">${catLabel(c.categorie)}</td>
+          <td class="py-2 px-2.5 font-bold text-forest dark:text-emerald-400">${fmtFCFA(c.montant)}</td>
+          <td class="py-2 px-2.5 text-right">
+            <button onclick="confirmDeleteCot('${c.id}')" class="text-rose-600 font-semibold hover:underline">Supprimer</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function confirmDeleteCot(id) {
+      openConfirm("Supprimer cette transaction ?", "Cette action retirera définitivement le versement du journal.", async () => {
+        if (isLiveSupabase) {
+          const { error } = await sbClient.from("cotisations").delete().eq("id", id);
+          if (error) return showToast("Erreur : " + error.message, "error");
+        }
+        DB.cotisations = DB.cotisations.filter(c => c.id !== id);
+        saveDemoDB();
+        renderAll();
+        showToast("Transaction supprimée.");
+      }, "Supprimer");
+    }
+
+    // =========================================================================
+    // 10. BUREAU C: MEMBRES, PIN & CONNEXION
+    // =========================================================================
+    async function submitNewMember(e) {
+      e.preventDefault();
+      const nom = document.getElementById("nm-fullname").value.trim();
+      const surnom = document.getElementById("nm-surnom").value.trim();
+      const phone = document.getElementById("nm-phone").value.trim();
+      const role = document.getElementById("nm-role").value.trim() || "Membre";
+      const ordreVal = document.getElementById("nm-ordre").value.trim();
+      const adherent = document.getElementById("nm-adherent").checked;
+      const errEl = document.getElementById("nm-error");
+
+      const nameRx = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'-]+$/;
+      const phoneRx = /^6[0-9]{8}$/;
+
+      if (!nameRx.test(nom) || !nameRx.test(surnom)) {
+        errEl.textContent = "Le nom et le surnom doivent contenir uniquement des lettres, espaces, tirets ou apostrophes.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (phone && !phoneRx.test(phone)) {
+        errEl.textContent = "Le téléphone doit contenir exactement 9 chiffres et commencer par 6 (ex: 690123456).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      errEl.classList.add("hidden");
+
+      const payload = {
+        nom_complet: nom,
+        surnom,
+        role_bureau: role,
+        telephone: phone || null,
+        ordre_rotation: ordreVal ? Number(ordreVal) : null,
+        est_adherent_tontine: adherent,
+        actif: true
+      };
+
+      showLoader("Ajout du membre...");
+      try {
+        if (isLiveSupabase) {
+          const { data, error } = await sbClient.from("membres").insert(payload).select().single();
+          if (error) throw error;
+          DB.membres.push(data);
+        } else {
+          DB.membres.push({ id: "m-" + Date.now(), ...payload });
+          saveDemoDB();
+        }
+        document.getElementById("nm-fullname").value = "";
+        document.getElementById("nm-surnom").value = "";
+        document.getElementById("nm-phone").value = "";
+        document.getElementById("nm-ordre").value = "";
+        renderAll();
+        showToast(`${nom} ajouté(e) avec succès !`);
+      } catch (err) {
+        showToast("Erreur : " + err.message, "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function renderBureauMembersList() {
+      const box = document.getElementById("bureau-members-list");
+      if (!box) return;
+      box.innerHTML = DB.membres.map(m => `
+        <div class="p-3 rounded-xl bg-ivory/70 dark:bg-night/70 border border-stoneLine dark:border-nightLine flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold ${m.actif === false ? "line-through text-stone-400" : "text-stone-900 dark:text-white"}">${escapeHtml(m.nom_complet)} ${m.surnom ? "(" + escapeHtml(m.surnom) + ")" : ""}</p>
+            <p class="text-[11px] text-stone-500">${escapeHtml(m.role_bureau || "Membre")} ${m.telephone ? "- " + escapeHtml(m.telephone) : ""}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${m.telephone ? `<button onclick="copyText('${escapeHtml(m.telephone)}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-nightCard border border-stoneLine dark:border-nightLine font-semibold">Copier Tél</button>` : ""}
+            <button onclick="toggleMemberActive('${m.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${m.actif === false ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 dark:bg-nightCard text-stone-600 dark:text-stone-300"}">
+              ${m.actif === false ? "Réactiver" : "Désactiver"}
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function toggleMemberActive(id) {
+      const m = DB.membres.find(x => x.id === id);
+      if (!m) return;
+      const next = m.actif === false ? true : false;
+      if (isLiveSupabase) {
+        const { error } = await sbClient.from("membres").update({ actif: next }).eq("id", id);
+        if (error) return showToast("Erreur : " + error.message, "error");
+      }
+      m.actif = next;
+      saveDemoDB();
+      renderAll();
+      showToast(next ? "Membre réactivé." : "Membre désactivé.");
+    }
+
+    async function updateBureauPin(e) {
+      e.preventDefault();
+      const newPin = document.getElementById("new-pin-input").value.trim();
+      if (!/^\d{4,8}$/.test(newPin)) return showToast("Le PIN doit contenir 4 à 8 chiffres.", "error");
+      if (isLiveSupabase) {
+        const { error } = await sbClient.from("parametres").upsert({ cle: "pin_bureau", valeur: newPin });
+        if (error) return showToast("Erreur : " + error.message, "error");
+      }
+      DB.parametres.pin_bureau = newPin;
+      saveDemoDB();
+      document.getElementById("new-pin-input").value = "";
+      showToast("Code PIN mis à jour !");
+    }
+
+    function saveConnectionOverrides() {
+      const override = {
+        SUPABASE_URL: document.getElementById("cfg-sb-url").value.trim(),
+        SUPABASE_ANON_KEY: document.getElementById("cfg-sb-key").value.trim(),
+        APPS_SCRIPT_URL: document.getElementById("cfg-gas-url").value.trim()
+      };
+      try { localStorage.setItem(LS_CFG_KEY, JSON.stringify(override)); } catch (e) {}
+      resolveConfig();
+      refreshAllData();
+      showToast("Configuration enregistrée et testée !");
+    }
+
+    function clearConnectionOverrides() {
+      try { localStorage.removeItem(LS_CFG_KEY); } catch (e) {}
+      document.getElementById("cfg-sb-url").value = "";
+      document.getElementById("cfg-sb-key").value = "";
+      document.getElementById("cfg-gas-url").value = "";
+      resolveConfig();
+      refreshAllData();
+      showToast("Clés locales effacées.");
+    }
+
+    function resetDemoData() {
+      openConfirm("Réinitialiser les données démo ?", "Les données locales de test seront remises à l'état initial du 19/12/2026.", () => {
+        DB = createDemoSeed();
+        saveDemoDB();
+        renderAll();
+        showToast("Données démo réinitialisées.");
+      });
+    }
+
+    // =========================================================================
+    // 11. BUREAU D: CENTRE TELEGRAM (GOOGLE APPS SCRIPT RELAY)
+    // =========================================================================
+    async function callTelegramRelay(payload, silentIfUnconfigured = false) {
+      const url = activeConfig.APPS_SCRIPT_URL;
+      if (!url || !url.startsWith("http") || url.includes("COLLEZ_VOTRE")) {
+        if (!silentIfUnconfigured) showToast("Configurez d'abord l'URL Google Apps Script (/exec) dans Membres & Connexion.", "info");
+        return { ok: false, skipped: true };
+      }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          secret: activeConfig.TELEGRAM_SECRET,
+          portalUrl: window.location.href,
+          ...payload
+        })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Erreur Telegram");
+      return json;
+    }
+
+    async function testTelegramBot() {
+      showLoader("Envoi du message de test Telegram...");
+      try {
+        const res = await callTelegramRelay({ action: "test" });
+        if (!res.skipped) showToast("Test réussi ! Vérifiez votre groupe Telegram.");
+      } catch (err) {
+        showToast("Erreur Telegram : " + err.message, "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function loadTgTemplate(type) {
+      const box = document.getElementById("tg-message-box");
+      const next = DB.seances.find(s => s.statut !== "cloturee") || DB.seances[0];
+      const sumCat = c => DB.cotisations.filter(x => x.categorie === c).reduce((a, b) => a + Number(b.montant), 0);
+
+      if (type === "rappel" && next) {
+        box.value = `<b>RAPPEL - REUNION FAMILLE FOH GANTIO</b>\n\nProchaine séance : <b>Dimanche ${fmtDate(next.date_seance)} à ${next.heure || "15h00"}</b>\nHôte : <b>${next.hote_nom}</b>\n\n- Tontine : 10 000 FCFA\n- Gastronomie : 3 000 FCFA\n- Assurance : selon votre avancement\n\n<i>« ${DB.parametres.devise} »</i>`;
+      } else if (type === "bilan") {
+        box.value = `<b>BILAN FINANCIER - FAMILLE FOH GANTIO</b>\n\n- Tontine cumulée : <b>${fmtFCFA(sumCat("tontine"))}</b>\n- Assurance collectée : <b>${fmtFCFA(sumCat("assurance"))}</b>\n- Gastronomie : <b>${fmtFCFA(sumCat("gastro"))}</b>\n- Banque &amp; Scolaire : <b>${fmtFCFA(sumCat("banque_epargne") + sumCat("caisse_scolaire"))}</b>`;
+      } else if (type === "assurance") {
+        const goal = getRate("montant_assurance", 50000);
+        const lines = getActiveMembers().map(m => {
+          const p = DB.cotisations.filter(c => c.membre_id === m.id && c.categorie === "assurance").reduce((a, b) => a + Number(b.montant), 0);
+          return `- ${m.surnom || m.nom_complet} : ${fmtFCFA(p)} / ${fmtFCFA(goal)}`;
+        }).join("\n");
+        box.value = `<b>POINT ASSURANCE FAMILIALE (50 000 F)</b>\nÉchéance : 05/12/2027\n\n${lines}`;
+      } else {
+        box.value = "";
+      }
+    }
+
+    async function sendCustomTelegram() {
+      const msg = document.getElementById("tg-message-box").value.trim();
+      if (!msg) return showToast("Saisissez un message avant d'envoyer.", "error");
+      showLoader("Diffusion sur Telegram...");
+      try {
+        const res = await callTelegramRelay({ action: "send_message", message: msg, buttonText: "Ouvrir le Portail Familial" });
+        if (!res.skipped) showToast("Message publié dans le groupe Telegram !");
+      } catch (err) {
+        showToast("Erreur Telegram : " + err.message, "error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 12. LIVE COUNTDOWN & BOOTSTRAP
+    // =========================================================================
+    function updateCountdown() {
+      const next = DB.seances.find(s => s.statut !== "cloturee") || DB.seances[0];
+      if (!next) return;
+      document.getElementById("cd-session-badge").textContent = "Séance #" + next.numero;
+      document.getElementById("cd-date-label").textContent = `Dimanche ${fmtDate(next.date_seance)} à ${next.heure || "15h00"}`;
+      document.getElementById("cd-host-label").textContent = "Chez " + next.hote_nom;
+      document.getElementById("sidebar-next-date").textContent = `Dim. ${fmtDate(next.date_seance)} - ${next.heure || "15h00"}`;
+      document.getElementById("sidebar-next-host").textContent = "Chez " + next.hote_nom;
+
+      const target = new Date(`${next.date_seance}T15:00:00+01:00`).getTime();
+      const diff = Math.max(0, target - Date.now());
+      document.getElementById("cd-days").textContent = String(Math.floor(diff / 86400000)).padStart(2, "0");
+      document.getElementById("cd-hours").textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, "0");
+      document.getElementById("cd-mins").textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, "0");
+      document.getElementById("cd-secs").textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, "0");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      try { if (localStorage.getItem("fg_theme_v2") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
+      document.getElementById("saisie-date").value = new Date().toISOString().slice(0, 10);
+      resolveConfig();
+      switchTab("dashboard");
+      switchCotSubtab("grille");
+      updateBankSim();
+      refreshAllData();
+      setInterval(updateCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
